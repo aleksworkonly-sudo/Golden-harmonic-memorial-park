@@ -441,7 +441,7 @@
             <div style={{ marginTop: 10 }}>
               <div style={{ fontSize: 16, color: '#2f3f38', fontWeight: 600 }}>Where is each plot type in the park?</div>
               {[['REG', 'Regular'], ['GAR', 'Garden'], ['VAL', 'Valor'], ['FV', 'Family Vault']].map(([k, n]) => (
-                <button key={k} type="button" onClick={() => setFocus({ fam: k, k: Date.now() })} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
+                <button key={k} type="button" onClick={() => { setFilter({ REG: 'regular', GAR: 'garden-regular', VAL: 'valor', FV: 'family-vault' }[k]); setFocus({ fam: k, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
               ))}
             </div>
           </div>
