@@ -89,10 +89,10 @@
     if (['regular', 'premium', 'corner-premium'].includes(id)) return ['regular'];
     return [];
   }
-  function ParkMapLink({ typeId, name, label }) {
+  function ParkMapLink({ typeId, name, label, maps: mapsProp, pin }) {
     const [open, setOpen] = useState(false);
     const [zoom, setZoom] = useState(1);
-    const maps = parkMapFor(typeId);
+    const maps = mapsProp || parkMapFor(typeId);
     useEffect(() => {
       if (!open) return;
       const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
@@ -105,7 +105,7 @@
     const imgStyle = zoom === 1 ? { maxWidth: '100%', maxHeight: 'calc(100dvh - 150px)', display: 'block', margin: '0 auto', borderRadius: 8 } : { width: zoom * 100 + '%', maxWidth: 'none', display: 'block', borderRadius: 8 };
     return (
       <>
-        <button type="button" onClick={() => setOpen(true)} style={{ marginTop: 6, marginRight: 8, minHeight: 44, padding: '0 14px', borderRadius: 10, border: '2px solid #2f5d4c', background: '#fff', color: '#1f4a39', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>{label || '📍 See location in the park'}</button>
+        <button type="button" onClick={() => setOpen(true)} style={pin ? { minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' } : { marginTop: 6, marginRight: 8, minHeight: 44, padding: '0 14px', borderRadius: 10, border: '2px solid #2f5d4c', background: '#fff', color: '#1f4a39', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>{label || '📍 See location in the park'}</button>
         {open && ReactDOM.createPortal(
           <div role="dialog" aria-modal="true" aria-label={name + ' location in the park'} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(18,22,20,.97)', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 16px', color: '#f3ecd9' }}>
@@ -116,7 +116,7 @@
               <button type="button" aria-label="Close" style={pill} onClick={() => setOpen(false)}>✕</button>
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '0 16px 16px', WebkitOverflowScrolling: 'touch' }}>
-              <img src={'/park-maps/' + maps[0] + '.jpg'} alt={name + ' lot map of the park'} style={imgStyle} />
+              {maps.map((mp) => <img key={mp} src={'/park-maps/' + mp + '.jpg'} alt={name + ' lot map of the park'} style={{ ...imgStyle, marginBottom: 14 }} />)}
             </div>
           </div>, document.body)}
       </>);
@@ -442,6 +442,9 @@
               <div style={{ fontSize: 16, color: '#2f3f38', fontWeight: 600 }}>Where is each plot type in the park?</div>
               {[['REG', 'Regular'], ['GAR', 'Garden'], ['VAL', 'Valor'], ['FV', 'Family Vault']].map(([k, n]) => (
                 <button key={k} type="button" onClick={() => { setFilter({ REG: 'regular', GAR: 'garden-regular', VAL: 'valor', FV: 'family-vault' }[k]); setFocus({ fam: k, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
+              ))}
+              {[['serenity', 'Serenity', 'Serenity Glass Mausoleum · 12–20 sqm'], ['elysian', 'Elysian', 'Elysian Mausoleum · 30–50 sqm'], ['solace', 'Solace', 'Solace Mausoleum · 70–100+ sqm']].map(([k, n, full]) => (
+                <ParkMapLink key={k} pin label={'📍 ' + n} name={full} maps={k === 'elysian' ? ['elysian-left', 'elysian-right'] : [k]} />
               ))}
             </div>
           </div>
