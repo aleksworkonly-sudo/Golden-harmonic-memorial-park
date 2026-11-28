@@ -73,7 +73,7 @@
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
     const [filter, setFilter] = useState('');
     useEffect(() => firebase.auth().onAuthStateChanged((u) => setUser(u || null)), []);
-    useEffect(() => { fetch('/presale-plan.json').then((r) => r.json()).then(setPlan); }, []);
+    useEffect(() => { fetch('/architect-lots.json').then((r) => r.ok ? r.json() : {}).then((d) => { if (window.PresaleLoadArch) window.PresaleLoadArch(d); }).catch(() => {}).then(() => fetch('/presale-plan.json')).then((r) => r.json()).then(setPlan); }, []);
     const valorLots = useMemo(() => {
       if (!plan) return [];
       const out = []; const { BY_LETTER } = window.PRESALE_PLAN_TYPES;

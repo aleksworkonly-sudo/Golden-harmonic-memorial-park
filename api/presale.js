@@ -40,7 +40,7 @@ function getDb() {
   return admin.firestore();
 }
 
-const { STAFF_ONLY, VALOR_FAMILY, PLAN_BLOCK, TOTAL, LEGACY_BLOCKS, DEFAULT_PRICES, SPOT_DISCOUNT, SURCHARGE, TYPE_LABEL, typeOfPlot, plotCode } = require('../lib/presale-plan');
+const { STAFF_ONLY, VALOR_FAMILY, PLAN_BLOCK, TOTAL, LEGACY_BLOCKS, DEFAULT_PRICES, SPOT_DISCOUNT, SURCHARGE, TYPE_LABEL, typeOfPlot, plotCode, niceCode } = require('../lib/presale-plan');
 const KNOWN_BLOCKS = [PLAN_BLOCK, ...LEGACY_BLOCKS]; // legacy A-D can still be READ (taken list); new reservations are plan plots only
 const MAX_PLOTS = 100;     // safety ceiling only (one Firestore transaction must stay small)
 
@@ -48,13 +48,11 @@ const MAX_PLOTS = 100;     // safety ceiling only (one Firestore transaction mus
 const discOf = (typeId, plan) => (plan === 'cash' ? SPOT_DISCOUNT[typeId] || 0 : 0);
 const METHODS = ['cash', 'gcash', 'maya', 'bank', 'cheque', 'paymongo'];
 
-// Valor-family plots are sold only where staff switched them on (settings/presaleValor.open).
+// Valor-family plots: ALL are on sale in the presale (owner's decision, Nov 2026).
+// The staff page presale-valor.html can still save a list in settings/presaleValor.open, but it no longer
+// holds plots back. To hold some back again, change this function to read that list.
 async function valorOpenSet(db) {
-  try {
-    const snap = await db.collection('settings').doc('presaleValor').get();
-    const open = snap.exists && Array.isArray(snap.data().open) ? snap.data().open : [];
-    return new Set(open.filter((n) => Number.isInteger(n)));
-  } catch (e) { return new Set(); }
+  return new Set(valorLots());
 }
 function valorLots() {
   const out = [];
@@ -221,7 +219,7 @@ module.exports = async function handler(req, res) {
     if (STAFF_ONLY.includes(typeId)) return res.status(400).json({ error: `${TYPE_LABEL[typeId]} plots have their own down payment. Please ask our staff for assistance.` });
     if (VALOR_FAMILY.includes(typeId)) {
       if (!valorOpen) valorOpen = await valorOpenSet(db);
-      if (!valorOpen.has(w.lot)) return res.status(400).json({ error: `Plot ${w.lot} is not open for sale yet. Please choose another plot.` });
+      if (!valorOpen.has(w.lot)) return res.status(400).json({ error: `${niceCode(plotCode(w.lot))} is not open for sale yet. Please choose another plot.` });
     }
     if (!(priceCache[typeId] > 0)) return res.status(400).json({ error: `${TYPE_LABEL[typeId] || 'This'} plots are not open for online reservation yet. Please call our office.` });
     plots.push({
