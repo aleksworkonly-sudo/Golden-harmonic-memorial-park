@@ -65,9 +65,9 @@
   /* The architect's lot numbers (/architect-lots.json): each park map (Valor, Regular, Garden, Family Vault)
      has its own 1, 2, 3... Plots the architect map does not number show as "Plot <n>". */
   const ARCH_NAME = { VAL: 'Valor', REG: 'Regular', GAR: 'Garden', FV: 'Family Vault' };
-  const ARCH = { by: {}, rev: {} };
+  const ARCH = { by: {}, rev: {}, num: {}, fam: {} };
   function loadArch(d) {
-    Object.keys(d || {}).forEach((k) => { ARCH.rev[k] = {}; Object.keys(d[k]).forEach((lot) => { ARCH.by[lot] = ARCH_NAME[k] + ' ' + d[k][lot]; ARCH.rev[k][d[k][lot]] = Number(lot); }); });
+    Object.keys(d || {}).forEach((k) => { ARCH.rev[k] = {}; Object.keys(d[k]).forEach((lot) => { ARCH.by[lot] = ARCH_NAME[k] + ' ' + d[k][lot]; ARCH.num[lot] = d[k][lot]; (ARCH.fam[k] = ARCH.fam[k] || []).push(Number(lot)); ARCH.rev[k][d[k][lot]] = Number(lot); }); });
   }
   function lotLabel(lot) { return ARCH.by[lot] || 'Plot ' + lot; }
   // "Valor 245", "val-245", "regular 839", "garden 600", "fv 12" -> plan lot number (or a message)
@@ -292,7 +292,7 @@
           if (px(Math.min(idx.bw[i], idx.bh[i])) < 11) continue;
           c.fillStyle = id === 'mausoleum' || id === 'premium' || id === 'premium-valor' || id === 'garden-premium' ? '#2b2200' : '#fff';
           if (i + 1 === sel) c.fillStyle = '#2b1d00';
-          c.fillText(String(i + 1), idx.cx[i], idx.cy[i]);
+          c.fillText(ARCH.num[i + 1] ? String(ARCH.num[i + 1]) : 'P' + (i + 1), idx.cx[i], idx.cy[i]);
         }
       }
       for (const i of later) {                 // selected plot: bold outline on top
@@ -384,6 +384,14 @@
 
     // Jump to a plot (typed number or chosen plot): centre it and zoom in.
     useEffect(() => {
+      if (focusLot && focusLot.fam) {                  // "Regular / Garden / Valor / Family Vault" button
+        const L = (ARCH.fam[focusLot.fam] || []).filter((n) => idx.cx[n - 1]); if (!L.length) return;
+        const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+        const mx = med(L.map((n) => idx.cx[n - 1])), my = med(L.map((n) => idx.cy[n - 1])), vv = view.current;
+        vv.s = Math.max(vv.s, 0.55); vv.ox = vv.w / 2 - mx * vv.s; vv.oy = vv.h / 2 - my * vv.s; redraw();
+        if (wrapRef.current && wrapRef.current.scrollIntoView) wrapRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       if (!focusLot || !focusLot.lot) return;
       const v = view.current, i = focusLot.lot - 1; if (!idx.cx[i]) return;
       v.s = Math.max(v.s, 0.55); v.ox = v.w / 2 - idx.cx[i] * v.s; v.oy = v.h / 2 - idx.cy[i] * v.s; redraw();
@@ -432,10 +440,9 @@
             <div style={{ fontSize: 20, lineHeight: 1.5, color: '#2f3f38', maxWidth: 680, marginTop: 8 }}>This is the real plan of the park. Every square is one plot. We will guide you step by step.</div>
             <div style={{ marginTop: 10 }}>
               <div style={{ fontSize: 16, color: '#2f3f38', fontWeight: 600 }}>Where is each plot type in the park?</div>
-              <ParkMapLink typeId="regular" name="Regular, Premium and Corner Premium plots" label="📍 Regular" />
-              <ParkMapLink typeId="garden-regular" name="Garden plots" label="📍 Garden" />
-              <ParkMapLink typeId="valor" name="Valor plots" label="📍 Valor" />
-              <ParkMapLink typeId="family-vault" name="Family Vault" label="📍 Family Vault" />
+              {[['REG', 'Regular'], ['GAR', 'Garden'], ['VAL', 'Valor'], ['FV', 'Family Vault']].map(([k, n]) => (
+                <button key={k} type="button" onClick={() => { setFilter({ REG: 'regular', GAR: 'garden-regular', VAL: 'valor', FV: 'family-vault' }[k]); setFocus({ fam: k, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
+              ))}
             </div>
           </div>
           {phone ? (
