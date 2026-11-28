@@ -925,6 +925,7 @@
 
   window.PresaleFlow = PresaleFlow;
   window.PresalePlanMap = PlanMap;
+  window.PresaleLoadArch = loadArch;   // presale-valor.html (staff) shows the same architect numbers
   window.PRESALE_PLAN_TYPES = { TYPES, BY_LETTER };
   window.PresaleContext = React.createContext({ openPresale: () => {} });
   window.PRESALE_TYPE_IDS = SITE_TYPE_IDS;
