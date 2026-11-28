@@ -48,13 +48,11 @@ const MAX_PLOTS = 100;     // safety ceiling only (one Firestore transaction mus
 const discOf = (typeId, plan) => (plan === 'cash' ? SPOT_DISCOUNT[typeId] || 0 : 0);
 const METHODS = ['cash', 'gcash', 'maya', 'bank', 'cheque', 'paymongo'];
 
-// Valor-family plots are sold only where staff switched them on (settings/presaleValor.open).
+// Valor-family plots: ALL are on sale in the presale (owner's decision, Nov 2026).
+// The staff page presale-valor.html can still save a list in settings/presaleValor.open, but it no longer
+// holds plots back. To hold some back again, change this function to read that list.
 async function valorOpenSet(db) {
-  try {
-    const snap = await db.collection('settings').doc('presaleValor').get();
-    const open = snap.exists && Array.isArray(snap.data().open) ? snap.data().open : [];
-    return new Set(open.filter((n) => Number.isInteger(n)));
-  } catch (e) { return new Set(); }
+  return new Set(valorLots());
 }
 function valorLots() {
   const out = [];
