@@ -242,7 +242,7 @@
       for (let i = 0; i < n; i++) {
         if (plan.t[i] !== 'm') continue;
         if (cx[i] > 3000) mau[i + 1] = 'ELY';
-        else if (cx[i] > 600) mau[i + 1] = 'SOL';
+        else if (cx[i] > 600 && cy[i] < 1500) mau[i + 1] = 'SOL';
         else strip.push(i);
       }
       strip.sort((a, b) => cy[b] - cy[a]).forEach((i, r) => { mau[i + 1] = r < 21 ? 'SER' : r < 28 ? 'ELY' : 'SOL'; });
