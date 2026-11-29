@@ -64,7 +64,7 @@
 
   /* The architect's lot numbers (/architect-lots.json): each park map (Valor, Regular, Garden, Family Vault)
      has its own 1, 2, 3... Plots the architect map does not number show as "Plot <n>". */
-  const ARCH_NAME = { VAL: 'Valor', REG: 'Regular', GAR: 'Garden', FV: 'Family Vault' };
+  const ARCH_NAME = { VAL: 'Valor', REG: 'Regular', GAR: 'Garden', FV: 'Family Vault', SER: 'Serenity', ELL: 'Elysian Left', ELY: 'Elysian Right', SOL: 'Solace' };
   const ARCH = { by: {}, rev: {}, num: {}, fam: {} };
   function loadArch(d) {
     Object.keys(d || {}).forEach((k) => { ARCH.rev[k] = {}; Object.keys(d[k]).forEach((lot) => { ARCH.by[lot] = ARCH_NAME[k] + ' ' + d[k][lot]; ARCH.num[lot] = d[k][lot]; (ARCH.fam[k] = ARCH.fam[k] || []).push(Number(lot)); ARCH.rev[k][d[k][lot]] = Number(lot); }); });
@@ -73,9 +73,10 @@
   // "Valor 245", "val-245", "regular 839", "garden 600", "fv 12" -> plan lot number (or a message)
   function findLot(text) {
     const t = String(text || '').trim();
-    const m = /^(val(?:or)?|reg(?:ular)?|gar(?:den)?|fv|family(?:\s*vault)?)\s*[-#:.\s]*\s*(\d+)$/i.exec(t);
-    if (!m) return { msg: 'Please type the map and the number from the architect\'s plan, for example: Valor 245, Regular 839 or Garden 600.' };
-    const k = /^v/i.test(m[1]) ? 'VAL' : /^r/i.test(m[1]) ? 'REG' : /^g/i.test(m[1]) ? 'GAR' : 'FV';
+    const m = /^(val(?:or)?|reg(?:ular)?|gar(?:den)?|fv|family(?:\s*vault)?|ser(?:enity)?|sol(?:ace)?|ely(?:sian)?(?:\s*(?:left|l|right|r))?)\s*[-#:.\s]*\s*(\d+)$/i.exec(t);
+    if (!m) return { msg: 'Please type the map and the number from the architect\'s plan, for example: Valor 245, Regular 839, Garden 600 or Solace 40.' };
+    const w = m[1].toLowerCase().replace(/\s+/g, '');
+    const k = /^ser/.test(w) ? 'SER' : /^sol/.test(w) ? 'SOL' : /^ely/.test(w) ? (/(left|l)$/.test(w.replace(/^ely(sian)?/, '')) ? 'ELL' : 'ELY') : /^v/.test(w) ? 'VAL' : /^r/.test(w) ? 'REG' : /^g/.test(w) ? 'GAR' : 'FV';
     const lot = (ARCH.rev[k] || {})[Number(m[2])];
     return lot ? { lot } : { msg: ARCH_NAME[k] + ' ' + Number(m[2]) + ' was not found. Please check the number on the park map.' };
   }
@@ -123,7 +124,7 @@
   }
 
   function nicePlot(plotCode) {
-    const a = /^(VAL|REG|GAR|FV)-(\d+)$/.exec(String(plotCode || '')); if (a) return ARCH_NAME[a[1]] + ' ' + a[2];
+    const a = /^(VAL|REG|GAR|FV|SER|ELL|ELY|SOL)-(\d+)$/.exec(String(plotCode || '')); if (a) return ARCH_NAME[a[1]] + ' ' + a[2];
     const m = /^P-0*(\d+)$/.exec(String(plotCode || '')); return m ? lotLabel(Number(m[1])) : plotCode;
   }
   function peso(n) { return '₱' + Number(n).toLocaleString('en-PH',{minimumFractionDigits:Number.isInteger(Number(n))?0:2,maximumFractionDigits:2}); }
