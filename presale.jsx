@@ -385,7 +385,7 @@
     // Jump to a plot (typed number or chosen plot): centre it and zoom in.
     useEffect(() => {
       if (focusLot && focusLot.fam) {                  // "Regular / Garden / Valor / Family Vault" button
-        const L = (ARCH.fam[focusLot.fam] || []).filter((n) => idx.cx[n - 1]); if (!L.length) return;
+        const L = (focusLot.fam === 'MAU' ? plan.t.split('').map((ch, i) => (ch === 'm' ? i + 1 : 0)).filter(Boolean) : (ARCH.fam[focusLot.fam] || [])).filter((n) => idx.cx[n - 1]); if (!L.length) return;
         const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
         const mx = med(L.map((n) => idx.cx[n - 1])), my = med(L.map((n) => idx.cy[n - 1])), vv = view.current;
         vv.s = Math.max(vv.s, 0.55); vv.ox = vv.w / 2 - mx * vv.s; vv.oy = vv.h / 2 - my * vv.s; redraw();
@@ -443,8 +443,8 @@
               {[['REG', 'Regular'], ['GAR', 'Garden'], ['VAL', 'Valor'], ['FV', 'Family Vault']].map(([k, n]) => (
                 <button key={k} type="button" onClick={() => { setFilter({ REG: 'regular', GAR: 'garden-regular', VAL: 'valor', FV: 'family-vault' }[k]); setFocus({ fam: k, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
               ))}
-              {[['serenity', 'Serenity', 'Serenity Glass Mausoleum · 12–20 sqm'], ['elysian', 'Elysian', 'Elysian Mausoleum · 30–50 sqm'], ['solace', 'Solace', 'Solace Mausoleum · 70–100+ sqm']].map(([k, n, full]) => (
-                <ParkMapLink key={k} pin label={'📍 ' + n} name={full} maps={k === 'elysian' ? ['elysian-left', 'elysian-right'] : [k]} />
+              {['Serenity', 'Elysian', 'Solace'].map((n) => (
+                <button key={n} type="button" onClick={() => { setFilter('mausoleum'); setFocus({ fam: 'MAU', k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
               ))}
             </div>
           </div>
