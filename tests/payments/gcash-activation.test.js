@@ -13,12 +13,13 @@ const { createSubmissionService } = require('../../lib/payments/submission');
 const { presaleFixture } = require('./presale-payment-fixture');
 
 test('authorized GCash asset and setup record match exact recipient, version and original image bytes', () => {
-  assert.equal(registry.gcash.accountName, 'JU**L B.');
-  assert.equal(registry.gcash.verified, true);
-  const bytes = fs.readFileSync(path.resolve(__dirname, '../..', registry.gcash.imagePath.slice(1)));
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), registry.gcash.imageSha256);
+  const asset=registry['gcash'];
+  assert.equal(asset.accountName, 'Diendo Andrada');
+  assert.equal(asset.verified, true);
+  const bytes = fs.readFileSync(path.resolve(__dirname, '../..', asset.imagePath.slice(1)));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), asset.imageSha256);
   assert.deepEqual(receivingQr(account, registry, 'gcash-qr-v1'), {
-    imagePath: '/payment-qr/gcash-v1.jpg', accountName: 'JU**L B.'
+    imagePath: '/payment-qr/gcash-v1.jpg', accountName: 'Diendo Andrada'
   });
   assert.equal(account.accountNumber, '', 'Do not fabricate a mobile number from the QR routing payload');
   for (const changed of [{ accountName: 'Golden Harmonic' }, { version: 2 }, { accountNumber: '09090909999' }, { qrVerified: false }]) {
@@ -37,7 +38,7 @@ test('documented GCash configuration enables only GCash and returns the replacem
   const submissions = createSubmissionService({ db: f.db, auth: f.auth, now: f.now });
   const context = await submissions.context({ mode: 'reservation', secret: saved.secret, reservationRef: saved.ref });
   assert.equal(context.offers[0].qrImagePath, '/payment-qr/gcash-v1.jpg');
-  assert.equal(context.offers[0].accountName, 'JU**L B.');
+  assert.equal(context.offers[0].accountName, 'Diendo Andrada');
   assert.equal(context.offers[0].expectedAmountCentavos, 300000);
   assert.equal(f.db.count('receipts'), 0);
   f.db.put('paymentReceivingAccounts/gcash-qr-v1', { ...account, enabled: false });

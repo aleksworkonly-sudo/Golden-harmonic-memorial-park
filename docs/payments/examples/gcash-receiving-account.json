@@ -4,9 +4,9 @@
   "version": 1,
   "channel": "gcash",
   "label": "GCash",
-  "accountName": "JU**L B.",
+  "accountName": "Diendo Andrada",
   "accountNumber": "",
-  "instructions": "Scan this QR in GCash and confirm the recipient is JU**L B. Enter the exact deposit shown, then keep the receipt and submit your payment details for admin verification.",
+  "instructions": "Scan this QR using GCash and confirm the recipient is Diendo Andrada before paying. Enter the payment amount shown on this page, keep your receipt, and submit your payment details for office verification.",
   "qrAssetId": "gcash",
   "qrVerified": true
 }

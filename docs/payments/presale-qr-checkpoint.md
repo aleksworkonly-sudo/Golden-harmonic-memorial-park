@@ -4,7 +4,7 @@ This follows CP9 and the Vercel routing fix. The user authorized a held-plot →
 
 ## Current availability
 
-**Replacement GCash QR configured in source; live activation pending setup.** The first image was confirmed to be a placeholder after decoding returned only `09090909999`. The user then supplied a replacement GCash QR, explicitly confirmed its encoded recipient `JU**L B.` is authorized, and requested that name be displayed. The active manifest now uses `/payment-qr/gcash-v1.jpg` bound to `paymentReceivingAccounts/gcash-qr-v1`. The old placeholder is inactive. No Maya QR was supplied. See [exact Firebase/Vercel activation steps](gcash-activation.md). No production records, flags or deployment were changed from this logged-out workspace.
+**Updated November 30, 2026: Diendo Andrada's replacement GCash QR is configured in source; live activation pending setup.** The user confirmed there are no buyers yet, so the previous QR and migration tooling were removed. The replacement reuses `/payment-qr/gcash-v1.jpg`, registry key `gcash`, and the existing `paymentReceivingAccounts/gcash-qr-v1` document, version 1. No new collection/document or environment-variable change is needed; update the existing recipient fields using the guide. The original placeholder remains inactive. No Maya QR was supplied. See [exact Firebase/Vercel activation steps](gcash-activation.md). No production records, flags or deployment were changed.
 
 The complete flow is exercised with separate synthetic receiving configuration in local tests. Production code has no preview bypass. Merely setting an environment flag cannot enable a placeholder QR.
 
