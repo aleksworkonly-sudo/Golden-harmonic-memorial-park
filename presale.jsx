@@ -236,7 +236,17 @@
           const key = gx * 100000 + gy; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(i);
         }
       }
-      return { cx, cy, bw, bh, grid, CELL };
+      // Mausoleum types by position (architect maps): left road strip bottom→top = Serenity 1-21, Elysian 22-28, Solace 29-58;
+      // the right-hand strip is Elysian; the small triangle cluster near the top is Solace.
+      const mau = {}, strip = [];
+      for (let i = 0; i < n; i++) {
+        if (plan.t[i] !== 'm') continue;
+        if (cx[i] > 3000) mau[i + 1] = 'ELY';
+        else if (cx[i] > 600) mau[i + 1] = 'SOL';
+        else strip.push(i);
+      }
+      strip.sort((a, b) => cy[b] - cy[a]).forEach((i, r) => { mau[i + 1] = r < 21 ? 'SER' : r < 28 ? 'ELY' : 'SOL'; });
+      return { cx, cy, bw, bh, grid, CELL, mau };
     }, [plan]);
 
     const draw = useCallback(() => {
@@ -249,7 +259,8 @@
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.fillStyle = '#f3efe4'; c.fillRect(0, 0, v.w, v.h);
       c.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.ox, dpr * v.oy);
-      const { taken: tk, held: hd, marked: mk, selected: sel, filter: fl, openIds: open } = live.current;
+      const { taken: tk, held: hd, marked: mk, selected: sel, filter: flRaw, openIds: open } = live.current;
+      const fl = (flRaw || '').split(':')[0], flSub = (flRaw || '').split(':')[1] || '';
       const x0 = -v.ox / v.s, y0 = -v.oy / v.s, x1 = (v.w - v.ox) / v.s, y1 = (v.h - v.oy) / v.s;
       const px = (u) => u * v.s;
       const detail = px(60) > 5;           // plots are big enough to outline
@@ -260,7 +271,7 @@
       for (let i = 0; i < t.length; i++) {
         if (idx.cx[i] + idx.bw[i] < x0 || idx.cx[i] - idx.bw[i] > x1 || idx.cy[i] + idx.bh[i] < y0 || idx.cy[i] - idx.bh[i] > y1) continue;
         const id = BY_LETTER[t[i]], lot = i + 1, g = plan.g[i], isTaken = tk.has(lot), isSel = lot === sel || (mk && mk.has(lot));
-        const match = !fl || fl === id;
+        const match = (!fl || fl === id) && (!flSub || (id === 'mausoleum' && idx.mau[lot] === flSub));
         let fill = TYPES[id].color, alpha = 1;
         if (isTaken) { fill = '#e9a3a3'; alpha = match ? 1 : 0.35; }
         else if (!open[id] || (hd && hd.has(lot))) alpha = match ? 0.45 : 0.15;
@@ -288,7 +299,7 @@
         c.font = '700 ' + fs + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
         for (let i = 0; i < t.length; i++) {
           if (idx.cx[i] < x0 || idx.cx[i] > x1 || idx.cy[i] < y0 || idx.cy[i] > y1) continue;
-          const id = BY_LETTER[t[i]]; if (fl && fl !== id) continue;
+          const id = BY_LETTER[t[i]]; if (fl && fl !== id) continue; if (flSub && idx.mau[i + 1] !== flSub) continue;
           if (px(Math.min(idx.bw[i], idx.bh[i])) < 11) continue;
           c.fillStyle = id === 'mausoleum' || id === 'premium' || id === 'premium-valor' || id === 'garden-premium' ? '#2b2200' : '#fff';
           if (i + 1 === sel) c.fillStyle = '#2b1d00';
@@ -385,7 +396,7 @@
     // Jump to a plot (typed number or chosen plot): centre it and zoom in.
     useEffect(() => {
       if (focusLot && focusLot.fam) {                  // "Regular / Garden / Valor / Family Vault" button
-        const L = (focusLot.fam === 'MAU' ? plan.t.split('').map((ch, i) => (ch === 'm' ? i + 1 : 0)).filter(Boolean) : (ARCH.fam[focusLot.fam] || [])).filter((n) => idx.cx[n - 1]); if (!L.length) return;
+        const L = (focusLot.fam.indexOf('MAU') === 0 ? plan.t.split('').map((ch, i) => (ch === 'm' && (focusLot.fam === 'MAU' || idx.mau[i + 1] === focusLot.fam.slice(4)) ? i + 1 : 0)).filter(Boolean) : (ARCH.fam[focusLot.fam] || [])).filter((n) => idx.cx[n - 1]); if (!L.length) return;
         const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
         const mx = med(L.map((n) => idx.cx[n - 1])), my = med(L.map((n) => idx.cy[n - 1])), vv = view.current;
         vv.s = Math.max(vv.s, 0.55); vv.ox = vv.w / 2 - mx * vv.s; vv.oy = vv.h / 2 - my * vv.s; redraw();
@@ -443,8 +454,8 @@
               {[['REG', 'Regular'], ['GAR', 'Garden'], ['VAL', 'Valor'], ['FV', 'Family Vault']].map(([k, n]) => (
                 <button key={k} type="button" onClick={() => { setFilter({ REG: 'regular', GAR: 'garden-regular', VAL: 'valor', FV: 'family-vault' }[k]); setFocus({ fam: k, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
               ))}
-              {['Serenity', 'Elysian', 'Solace'].map((n) => (
-                <button key={n} type="button" onClick={() => { setFilter('mausoleum'); setFocus({ fam: 'MAU', k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
+              {[['Serenity', 'SER'], ['Elysian', 'ELY'], ['Solace', 'SOL']].map(([n, c]) => (
+                <button key={n} type="button" onClick={() => { setFilter('mausoleum:' + c); setFocus({ fam: 'MAU-' + c, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
               ))}
             </div>
           </div>
@@ -484,7 +495,7 @@
               <div style={{ fontSize: 16, color: '#44534c', marginBottom: 10 }}>Press a type to show only those plots on the map.</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {TYPE_IDS.map((id) => {
-                  const on = filter === id, p = priceOf(id), d = discOf(id, 'cash');
+                  const on = (filter || '').split(':')[0] === id, p = priceOf(id), d = discOf(id, 'cash');
                   return (
                     <button key={id} type="button" aria-pressed={on} onClick={() => setFilter(on ? '' : id)}
                       style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 12px', borderRadius: 12, textAlign: 'left', cursor: 'pointer', border: on ? '3px solid #0f2a21' : '1.5px solid #c9c2ae', background: on ? '#fbf3d6' : '#fbf9f3', color: '#0f2a21' }}>
