@@ -1160,11 +1160,11 @@ function Hero({ onOpenPortal }) {
 const PARK_SLIDES = [
   { id: 'map', src: '/vicinity-map.jpg', fit: 'cover', title: 'Find us along the Taytay–El Nido National Highway', sub: 'So. Igang, Brgy. Poblacion, Taytay, Palawan',
     alt: 'Vicinity map of Golden Harmonic Memorial Park, So. Igang, Brgy. Poblacion, Taytay, Palawan. The park is outlined in orange beside the Taytay–El Nido National Highway.' },
+  { id: 'layout', src: '/slides/site-plan-lot-layout.jpg', fit: 'contain', title: 'Lot layout', sub: 'The blocks, the mausoleum lots and the administration building',
+    alt: 'Lot layout of Golden Harmonic Memorial Park showing the lawn and garden blocks, the family vaults, the mausoleum lots along both roads and the administration building.' },
   { id: 'plan', src: '/slides/site-plan-classification.jpg', fit: 'contain', title: 'Site development plan', sub: 'Every plot type, shown in colour',
     key: [['#4a7fd0', 'Lawn / Regular'], ['#9a74c9', 'Valor'], ['#3aa06c', 'Garden'], ['#2e9aa6', 'Family Vault'], ['#e0b01f', 'Premium'], ['#d9591a', 'Corner Premium'], ['#ffffff', 'Mausoleum']],
-    alt: 'Site development plan of Golden Harmonic Memorial Park with the plot types in colour: lawn, valor, garden, family vault, premium and mausoleum.' },
-  { id: 'layout', src: '/slides/site-plan-lot-layout.jpg', fit: 'contain', title: 'Lot layout', sub: 'The blocks, the mausoleum lots and the administration building',
-    alt: 'Lot layout of Golden Harmonic Memorial Park showing the lawn and garden blocks, the family vaults, the mausoleum lots along both roads and the administration building.' }
+    alt: 'Site development plan of Golden Harmonic Memorial Park with the plot types in colour: lawn, valor, garden, family vault, premium and mausoleum.' }
 ];
 
 function VicinityMap() {
