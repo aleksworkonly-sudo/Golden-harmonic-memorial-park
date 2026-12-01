@@ -82,3 +82,8 @@ td,th { padding:14px 10px; border-bottom:1px solid #e6e2d7; vertical-align:top; 
 @media(max-width:700px) { .pv-access-grid { grid-template-columns:1fr; } .pv-wrap { padding-top:28px; } .pv-stats { gap:8px; } .pv-stat { padding:14px 10px; } }
 @media(max-width:440px) { .pv-stats,.pv-dates { grid-template-columns:1fr; } .pv-stat { display:flex; justify-content:space-between; gap:12px; align-items:center; } .pv-stat dt { margin:0; } .pv-stat dd { text-align:right; } .pv-tabs > button { flex:1; padding:10px 8px; font-size:15px; } .pv-header { padding:14px 20px; } .pv-header a:first-child { font-size:20px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; } }
+
+.pv-bar { height:26px; border-radius:13px; background:#e6e0cf; overflow:hidden; border:1px solid var(--pv-line); }
+.pv-bar-fill { height:100%; background:var(--pv-green); border-radius:13px; min-width:0; transition:width .4s; }
+.pv-bar-label { font-size:20px; font-weight:700; margin:10px 0 4px; }
+.pv-months { font-size:20px; margin:0; }
