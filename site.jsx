@@ -1216,11 +1216,11 @@ function VicinityMap() {
     </div>);
   const cur = PARK_SLIDES[idx];
   return (
-    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: '100%', maxWidth: 446 }}>
+    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 'max(280px, min(100%, 540px, calc((100vh - 300px) / 1.28)))', justifySelf: 'center', marginInline: 'auto' }}>
       <div style={{ position: 'relative', width: '100%' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} {...swipe}>
         <button type="button" onClick={() => setOpen(true)} aria-label={'Open this picture larger: ' + cur.title}
           style={{ display: 'block', padding: 0, border: 0, background: 'none', cursor: 'zoom-in', width: '100%', lineHeight: 0 }}>
-          <span style={{ position: 'relative', display: 'block', width: '100%', height: 0, paddingBottom: '139.7%', borderRadius: 14, overflow: 'hidden',
+          <span style={{ position: 'relative', display: 'block', width: '100%', height: 0, paddingBottom: '128%', borderRadius: 14, overflow: 'hidden',
             border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.15)', background: '#fff' }}>
             {PARK_SLIDES.map((sl, k) => (
               <img key={sl.id} src={sl.src} alt={sl.alt} aria-hidden={idx !== k} loading={k === 0 ? 'eager' : 'lazy'}
@@ -1230,7 +1230,7 @@ function VicinityMap() {
         {arrow('l', false)}{arrow('r', false)}
       </div>
       {dots(false)}
-      <figcaption style={{ textAlign: 'center', maxWidth: 380, minHeight: 74, transition: 'min-height .6s ease' }} aria-live="polite">
+      <figcaption style={{ textAlign: 'center', maxWidth: 460, minHeight: 74, transition: 'min-height .6s ease' }} aria-live="polite">
         <div key={cur.id} style={{ animation: 'ghFadeIn 1s ease' }}>
           <div style={{ fontFamily: 'var(--serif, Georgia, serif)', fontSize: 21, lineHeight: 1.25 }}>{cur.title}</div>
           <div style={{ marginTop: 6, fontSize: 15, opacity: 0.8 }}>{cur.sub}</div>
