@@ -111,9 +111,7 @@ ${p.ref ? row('Receipt / reference no.', esc(p.ref)) : ''}
 ${row('Reservation no.', esc(ref))}
 ${row(items.length > 1 ? 'Items purchased' : 'Item purchased', items.join('<br>'))}
 ${row('Payment plan', esc(planText))}
-${row('Total contract price', esc(peso(total)))}
 ${row('Total paid so far', esc(peso(paidSoFar)))}
-${row('Balance', esc(peso(balance)))}
 ${nextDue ? row('Next payment due', esc(fmtDay(nextDue))) : (balance <= 0 ? row('Status', 'Fully paid') : '')}
 </table>
 <p style="font-size:13px;color:#4a564f;margin:16px 0 0">This is an acknowledgement of payment received. It is not an official receipt. Our office will issue your official receipt.</p>
