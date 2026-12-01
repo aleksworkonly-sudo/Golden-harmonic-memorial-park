@@ -1661,14 +1661,11 @@ function PaymentPlans({ tiers }) {
                       const monthly = STAFF_ARRANGED_IDS.includes(t.id) ? null : monthlyAfterDown(total, term, DOWN_PAYMENT);
                       return (
                         <td key={term.key} className={term.key === BEST_VALUE_KEY ? 'highlight' : ''}>
-                            <div>{fmt(total)}</div>
+                            {/* Installment columns show only the monthly amount; buyers do their own math. */}
+                            <div>{term.months > 0 && monthly ? `${fmt(monthly)}/mo` : fmt(total)}</div>
                             {term.months > 0 && monthly === null &&
                           <div style={{ fontSize: 12, color: 'var(--ink-2)', marginTop: 2, fontWeight: 400 }}>
                                 Ask our staff
-                              </div>}
-                            {monthly &&
-                          <div style={{ fontSize: 12, color: 'var(--ink-2)', marginTop: 2, fontWeight: 400 }}>
-                                {fmt(monthly)}/mo
                               </div>}
                           </td>);
 
