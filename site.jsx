@@ -1185,13 +1185,13 @@ function VicinityMap() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  // Gentle auto-advance; stops while the picture is hovered, opened large, or if the visitor prefers less motion.
+  // Auto-advance every 6 seconds, always (only paused while a picture is open large).
+  // The timer restarts after a manual tap so it never jumps right after the visitor chooses.
   useEffect(() => {
-    if (open || hover) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = setInterval(() => setIdx((v) => (v + 1) % n), 6000);
-    return () => clearInterval(t);
-  }, [open, hover, n]);
+    if (open) return;
+    const t = setTimeout(() => setIdx((v) => (v + 1) % n), 6000);
+    return () => clearTimeout(t);
+  }, [open, idx, n]);
   const swipe = {
     onTouchStart: (e) => { touchX.current = e.touches[0].clientX; },
     onTouchEnd: (e) => {
