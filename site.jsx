@@ -1156,9 +1156,10 @@ function Hero({ onOpenPortal }) {
 
 }
 
-/* ---------- Vicinity map (top section): small picture, opens large with a Close button ---------- */
+/* ---------- Vicinity map + site plan (top section): small picture that fades between the two, opens large with a Close button ---------- */
 function VicinityMap() {
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState('map'); // 'map' | 'plan'
   useBodyScrollLock(open);
   useEffect(() => {
     if (!open) return;
@@ -1166,23 +1167,50 @@ function VicinityMap() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  const alt = 'Vicinity map of Golden Harmonic Memorial Park, So. Igang, Brgy. Poblacion, Taytay, Palawan. The park is outlined in orange beside the Taytay–El Nido National Highway.';
+  const VIEWS = {
+    map: { src: '/vicinity-map.jpg', ratio: 139.5, label: '📍 Location', title: 'Find us along the Taytay–El Nido National Highway', sub: 'So. Igang, Brgy. Poblacion, Taytay, Palawan',
+      alt: 'Vicinity map of Golden Harmonic Memorial Park, So. Igang, Brgy. Poblacion, Taytay, Palawan. The park is outlined in orange beside the Taytay–El Nido National Highway.' },
+    plan: { src: '/site_plan.jpg', ratio: 56.5, label: '🗺️ Site plan', title: 'The park site development plan', sub: '4.9 hectares · garden lots, family vaults and mausoleum',
+      alt: 'Site development plan of Golden Harmonic Memorial Park showing the lawn blocks, garden lots and mausoleum areas.' }
+  };
+  const fade = 'opacity .7s ease, transform .9s ease';
+  const tabs = (dark) => (
+    <div role="group" aria-label="Choose what to show" style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+      {Object.keys(VIEWS).map((k) => (
+        <button key={k} type="button" aria-pressed={view === k} onClick={(e) => { e.stopPropagation(); setView(k); }}
+          style={{ minHeight: 44, padding: '0 18px', borderRadius: 999, fontSize: 16, fontWeight: 650, cursor: 'pointer', transition: 'background .4s, color .4s',
+            border: dark ? '1.5px solid #fff' : '1.5px solid #2f5d4c',
+            background: view === k ? (dark ? '#fff' : '#2f5d4c') : 'transparent',
+            color: view === k ? (dark ? '#14211b' : '#fff') : (dark ? '#fff' : '#2f5d4c') }}>{VIEWS[k].label}</button>))}
+    </div>);
   return (
     <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-      <button type="button" onClick={() => setOpen(true)} aria-label="Open the vicinity map larger"
-        style={{ display: 'block', padding: 0, border: 0, background: 'none', cursor: 'zoom-in', maxWidth: '100%', lineHeight: 0 }}>
-        <img src="/vicinity-map.jpg" alt={alt}
-          style={{ display: 'block', width: 'auto', maxWidth: '100%', height: 'auto', maxHeight: 500, borderRadius: 14, border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }} />
+      <button type="button" onClick={() => setOpen(true)} aria-label={'Open the ' + (view === 'map' ? 'vicinity map' : 'site plan') + ' larger'}
+        style={{ display: 'block', padding: 0, border: 0, background: 'none', cursor: 'zoom-in', width: '100%', maxWidth: 446, lineHeight: 0 }}>
+        <span style={{ position: 'relative', display: 'block', width: '100%', height: 0, paddingBottom: VIEWS[view].ratio + '%',
+          transition: 'padding-bottom .9s ease', borderRadius: 14, overflow: 'hidden', border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.15)', background: '#1c2b24' }}>
+          {Object.keys(VIEWS).map((k) => (
+            <img key={k} src={VIEWS[k].src} alt={VIEWS[k].alt} aria-hidden={view !== k}
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: view === k ? 1 : 0, transform: view === k ? 'scale(1)' : 'scale(1.06)', transition: fade }} />))}
+        </span>
       </button>
-      <figcaption style={{ textAlign: 'center', maxWidth: 380 }}>
-        <div style={{ fontFamily: 'var(--serif, Georgia, serif)', fontSize: 21, lineHeight: 1.25 }}>Find us along the Taytay–El Nido National Highway</div>
-        <div style={{ marginTop: 6, fontSize: 15, opacity: 0.8 }}>So. Igang, Brgy. Poblacion, Taytay, Palawan</div>
+      {tabs(false)}
+      <figcaption style={{ textAlign: 'center', maxWidth: 380, minHeight: 74 }}>
+        <div key={view} style={{ animation: 'ghFadeIn .7s ease' }}>
+          <div style={{ fontFamily: 'var(--serif, Georgia, serif)', fontSize: 21, lineHeight: 1.25 }}>{VIEWS[view].title}</div>
+          <div style={{ marginTop: 6, fontSize: 15, opacity: 0.8 }}>{VIEWS[view].sub}</div>
+        </div>
       </figcaption>
+      <style>{'@keyframes ghFadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}'}</style>
       {open && ReactDOM.createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Vicinity map" onClick={() => setOpen(false)}
+        <div role="dialog" aria-modal="true" aria-label="Park maps" onClick={() => setOpen(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(15,22,19,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 16 }}>
-          <img src="/vicinity-map.jpg" alt={alt} onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '100%', maxHeight: 'calc(100vh - 110px)', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 10 }} />
+          <div onClick={(e) => e.stopPropagation()} style={{ position: 'relative', width: 'min(96vw, 1100px)', height: 'calc(100vh - 190px)' }}>
+            {Object.keys(VIEWS).map((k) => (
+              <img key={k} src={VIEWS[k].src} alt={VIEWS[k].alt} aria-hidden={view !== k}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', borderRadius: 10, opacity: view === k ? 1 : 0, transform: view === k ? 'scale(1)' : 'scale(.97)', transition: fade, pointerEvents: 'none' }} />))}
+          </div>
+          {tabs(true)}
           <button type="button" autoFocus onClick={() => setOpen(false)}
             style={{ minHeight: 48, padding: '0 28px', borderRadius: 999, border: '2px solid #fff', background: '#fff', color: '#14211b', fontSize: 18, fontWeight: 700, cursor: 'pointer' }}>✕ Close</button>
         </div>, document.body)}
