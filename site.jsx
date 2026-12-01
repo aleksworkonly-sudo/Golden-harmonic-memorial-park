@@ -1161,6 +1161,7 @@ const PARK_SLIDES = [
   { id: 'map', src: '/vicinity-map.jpg', fit: 'cover', title: 'Find us along the Taytay–El Nido National Highway', sub: 'So. Igang, Brgy. Poblacion, Taytay, Palawan',
     alt: 'Vicinity map of Golden Harmonic Memorial Park, So. Igang, Brgy. Poblacion, Taytay, Palawan. The park is outlined in orange beside the Taytay–El Nido National Highway.' },
   { id: 'plan', src: '/slides/site-plan-classification.jpg', fit: 'contain', title: 'Site development plan', sub: 'Every plot type, shown in colour',
+    key: [['#4a7fd0', 'Lawn / Regular'], ['#9a74c9', 'Valor'], ['#3aa06c', 'Garden'], ['#2e9aa6', 'Family Vault'], ['#e0b01f', 'Premium'], ['#d9591a', 'Corner Premium'], ['#ffffff', 'Mausoleum']],
     alt: 'Site development plan of Golden Harmonic Memorial Park with the plot types in colour: lawn, valor, garden, family vault, premium and mausoleum.' },
   { id: 'layout', src: '/slides/site-plan-lot-layout.jpg', fit: 'contain', title: 'Lot layout', sub: 'The blocks, the mausoleum lots and the administration building',
     alt: 'Lot layout of Golden Harmonic Memorial Park showing the lawn and garden blocks, the family vaults, the mausoleum lots along both roads and the administration building.' }
@@ -1199,7 +1200,7 @@ function VicinityMap() {
       if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
     }
   };
-  const fade = 'opacity .8s ease, transform 1.1s ease';
+  const fade = 'opacity 1.1s cubic-bezier(.4,0,.2,1), transform 1.4s cubic-bezier(.4,0,.2,1)';
   const arrow = (side, dark) => (
     <button type="button" aria-label={side === 'l' ? 'Previous picture' : 'Next picture'} onClick={(e) => { e.stopPropagation(); go(side === 'l' ? -1 : 1); }}
       style={{ position: 'absolute', top: '50%', [side === 'l' ? 'left' : 'right']: 8, transform: 'translateY(-50%)', width: 44, height: 44, borderRadius: 999, border: 0, cursor: 'pointer', fontSize: 26, lineHeight: 1,
@@ -1223,19 +1224,22 @@ function VicinityMap() {
             border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.15)', background: '#fff' }}>
             {PARK_SLIDES.map((sl, k) => (
               <img key={sl.id} src={sl.src} alt={sl.alt} aria-hidden={idx !== k} loading={k === 0 ? 'eager' : 'lazy'}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: sl.fit, opacity: idx === k ? 1 : 0, transform: idx === k ? 'scale(1)' : 'scale(1.05)', transition: fade }} />))}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: sl.fit, opacity: idx === k ? 1 : 0, transform: idx === k ? 'scale(1)' : 'scale(1.06)', transition: fade, animation: idx === k ? 'ghSettle 9s ease-out both' : 'none' }} />))}
           </span>
         </button>
         {arrow('l', false)}{arrow('r', false)}
       </div>
       {dots(false)}
-      <figcaption style={{ textAlign: 'center', maxWidth: 380, minHeight: 74 }} aria-live="polite">
-        <div key={cur.id} style={{ animation: 'ghFadeIn .8s ease' }}>
+      <figcaption style={{ textAlign: 'center', maxWidth: 380, minHeight: 74, transition: 'min-height .6s ease' }} aria-live="polite">
+        <div key={cur.id} style={{ animation: 'ghFadeIn 1s ease' }}>
           <div style={{ fontFamily: 'var(--serif, Georgia, serif)', fontSize: 21, lineHeight: 1.25 }}>{cur.title}</div>
           <div style={{ marginTop: 6, fontSize: 15, opacity: 0.8 }}>{cur.sub}</div>
+          {cur.key && <ul aria-label="Colour key" style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 12px', justifyContent: 'center', fontSize: 13 }}>
+            {cur.key.map(([c, name]) => <li key={name} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: c, border: '1px solid rgba(0,0,0,.35)' }} />{name}</li>)}
+          </ul>}
         </div>
       </figcaption>
-      <style>{'@keyframes ghFadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}'}</style>
+      <style>{'@keyframes ghFadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes ghSettle{from{transform:scale(1.06)}to{transform:scale(1)}}@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}'}</style>
       {open && ReactDOM.createPortal(
         <div role="dialog" aria-modal="true" aria-label="Park pictures" onClick={() => setOpen(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(15,22,19,0.94)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16 }}>
