@@ -1216,7 +1216,7 @@ function VicinityMap() {
     </div>);
   const cur = PARK_SLIDES[idx];
   return (
-    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: '100%', maxWidth: 540, justifySelf: 'center', marginInline: 'auto' }}>
+    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 'max(280px, min(100%, 540px, calc((100vh - 300px) / 1.28)))', justifySelf: 'center', marginInline: 'auto' }}>
       <div style={{ position: 'relative', width: '100%' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} {...swipe}>
         <button type="button" onClick={() => setOpen(true)} aria-label={'Open this picture larger: ' + cur.title}
           style={{ display: 'block', padding: 0, border: 0, background: 'none', cursor: 'zoom-in', width: '100%', lineHeight: 0 }}>
