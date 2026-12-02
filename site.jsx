@@ -2035,21 +2035,14 @@ function Brochure({ tiers = [] }) {
         });
       }
 
-      // 3. Send the customer a confirmation email (best-effort — if EmailJS
-      // isn't configured yet, this just quietly does nothing so the form
-      // still works while you're setting it up).
-      if (window.emailjs && window.EMAILJS_CONFIG && window.EMAILJS_CONFIG.PUBLIC_KEY !== 'YOUR_PUBLIC_KEY') {
-        emailjs.send(window.EMAILJS_CONFIG.SERVICE_ID, window.EMAILJS_CONFIG.TEMPLATE_ID, {
-          to_email:   form.email,
-          first_name: form.firstName,
-          last_name:  form.lastName,
-          interest:   form.interest,
-          phone:      form.phone,
-          plan_name:  chosenPlan ? chosenPlan.name : 'Not chosen yet',
-          plan_price: chosenPlan ? fmt(chosenPlan.price) : '—',
-          plan_image: chosenPlan ? `${window.location.origin}/${planImageFile(chosenPlan.id)}` : '',
-          plot_message: chosenPlan ? (PLOT_MESSAGES[chosenPlan.id] || '') : ''
-        }).catch(err => console.error('[GH] Email send error:', err));
+      // 3. Email the price list. Only show "sent" if the email really went out.
+      const r = await fetch('/api/price-list', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ firstName: form.firstName, email: form.email, website: form.website || '' })
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j.error || 'email failed');
       }
 
       setSent(true);
@@ -2076,6 +2069,7 @@ function Brochure({ tiers = [] }) {
           </div>
         </div>
         <form className="form-card fade-up" onSubmit={submit}>
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website || ""} onChange={set("website")} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
           {sent ? (
             <div style={{ padding: '32px 0', textAlign: 'center' }}>
               <div style={{
@@ -2085,7 +2079,7 @@ function Brochure({ tiers = [] }) {
               }}>✓</div>
               <h3 style={{ marginBottom: 8 }}>Brochure on its way.</h3>
               <p style={{ color: 'var(--ink-2)', fontSize: 14, marginBottom: 24 }}>
-                Check your inbox in the next 5 minutes. We've also reserved a 7-day hold on any plot you're interested in — just reply to the email to claim it.
+                Check your inbox in the next few minutes (and your spam folder). Reply to the email if you have questions or want to reserve a plot.
               </p>
 
               <div style={{
