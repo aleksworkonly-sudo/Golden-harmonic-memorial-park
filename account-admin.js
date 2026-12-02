@@ -15,6 +15,12 @@
     await AccountAuth.api('admin_contact',{source,email:el('contact-email').value,expectedVersion:contactVersion,
       reason:el('contact-reason').value,confirmed:el('contact-confirm').checked},true);
     el('contact-confirm').checked=false;el('support-status').textContent='Contact confirmed. Old setup links and guest sessions are invalid. Use Resend setup email to invite this buyer.';await refresh();});});
+  async function enableAccess(ref){const t=await window.auth.currentUser.getIdToken();
+    const r=await fetch('/api/presale',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'enableAccess',idToken:t,ref})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Could not turn on access.');
+    el('support-status').textContent=`Buyer access turned on for ${j.enabled} reservation${j.enabled===1?'':'s'}${j.skipped?` (${j.skipped} skipped: cancelled, no valid email, or already set up)`:''}.`;}
+  el('access-one').addEventListener('click',()=>run(async()=>{const ref=el('support-id').value.trim().toUpperCase();if(!ref)throw Error('Type the reservation reference (PS-0042) above first.');await enableAccess(ref);}));
+  el('access-all').addEventListener('click',()=>run(async()=>{if(!confirm('Turn on online payment access for all older reservations that have a valid email?'))return;await enableAccess('');}));
   run(async()=>{await window.firebaseAuthReady;
     await new Promise(resolve=>{let off;off=window.auth.onAuthStateChanged(()=>{resolve();setTimeout(()=>off?.(),0);});});
     if(!window.auth?.currentUser)throw Error('Sign in through the administration page first.');el('support-status').textContent='Admin session ready. Enter the buyer record to continue.';});
