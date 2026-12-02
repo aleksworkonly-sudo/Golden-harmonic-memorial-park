@@ -2069,7 +2069,7 @@ function Brochure({ tiers = [] }) {
           </div>
         </div>
         <form className="form-card fade-up" onSubmit={submit}>
-          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website || ""} onChange={set("website")} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website || ""} onChange={set("website")} style={{ position: "absolute", top: 0, left: 0, width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
           {sent ? (
             <div style={{ padding: '32px 0', textAlign: 'center' }}>
               <div style={{
