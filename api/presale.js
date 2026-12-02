@@ -170,6 +170,35 @@ module.exports = async function handler(req, res) {
   } catch (_) { return res.status(400).json({error:'Send valid reservation details.'}); }
   if (b.website) return res.status(200).json({ ok: true }); // honeypot: bots fill this in
 
+  // Public: email the visitor the current price list.
+  if (b.action === 'priceList') {
+    const r = await require('../lib/price-list').sendPriceList(b, req);
+    return res.status(r.status).json(r.body);
+  }
+
+  // Staff only: let buyers of older (cash / office) reservations open their payment progress online.
+  if (b.action === 'enableAccess') {
+    let uid;
+    try { uid = (await admin.auth().verifyIdToken(String(b.idToken || ''))).uid; } catch (e) { return res.status(401).json({ error: 'Please log in again.' }); }
+    const u = await db.collection('users').doc(uid).get();
+    if (!u.exists || u.data().disabled === true || !['staff', 'admin', 'superadmin'].includes(u.data().role)) return res.status(403).json({ error: 'Only staff can do this.' });
+    const one = b.ref ? String(b.ref).trim().toUpperCase() : '';
+    if (one && !/^PS-\d{3,6}$/.test(one)) return res.status(400).json({ error: 'Enter a reference like PS-0042.' });
+    const docs = one ? [await db.collection('presaleApplications').doc(one).get()] : (await db.collection('presaleApplications').get()).docs;
+    let enabled = 0, skipped = 0;
+    let batch = db.batch(), n = 0;
+    for (const d of docs) {
+      const x = d.exists ? d.data() : null;
+      const ok = x && x.accessVersion === undefined && !x.canonicalBookingId && x.status !== 'cancelled' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(x.email || ''));
+      if (!ok) { skipped++; continue; }
+      batch.update(d.ref, { accessVersion: 1, buyerAccessEnabledAt: Date.now(), buyerAccessEnabledBy: uid });
+      enabled++;
+      if (++n === 400) { await batch.commit(); batch = db.batch(); n = 0; }
+    }
+    if (n) await batch.commit();
+    return res.status(200).json({ ok: true, enabled, skipped });
+  }
+
   // Staff only: choose which Valor-family plots are on sale in the presale.
   if (b.action === 'setValorOpen') {
     const idToken = String(b.idToken || '');
@@ -309,6 +338,7 @@ module.exports = async function handler(req, res) {
         plan, years, method,
         spotPrice: spot, listPrice: plots.reduce((n, x) => n + x.price, 0), totalPrice: total, monthly, customMonthly: intended, depositPerPlotCentavos:300000, installmentCalculation:'total_over_term_v2',
         name, address, mobile, mobileKey, email,
+        accessVersion: 1, // lets the buyer open their payment progress with the emailed link
         paymentReference: '', paymentConfirmedAt: null,
         createdAt: now
       });

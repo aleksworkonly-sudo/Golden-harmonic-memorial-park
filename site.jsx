@@ -2036,9 +2036,9 @@ function Brochure({ tiers = [] }) {
       }
 
       // 3. Email the price list. Only show "sent" if the email really went out.
-      const r = await fetch('/api/price-list', {
+      const r = await fetch('/api/presale', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ firstName: form.firstName, email: form.email, website: form.website || '' })
+        body: JSON.stringify({ action: 'priceList', firstName: form.firstName, email: form.email, website: form.website || '' })
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
