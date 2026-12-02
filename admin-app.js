@@ -2524,7 +2524,7 @@ function presaleSheetData(a) {
     fullName: a.name,
     phone: a.mobile,
     blockId: uniq(plots.map(x => x.blockId)).join(', '),
-    lotNo: uniq(plots.map(x => x.lotNo)).join(', '),
+    lotNo: uniq(plots.map(x => String(x.plotCode || '').split('-').pop() || x.lotNo)).join(', '), // architect number (REG-367 -> 367), not the internal plan index
     typeName: uniq(plots.map(x => PRESALE_TYPE_LABEL[x.typeId] || x.typeId)).join(', '),
     contractPriceValue: a.totalPrice,
     yearText: a.plan === 'cash' ? 'Spot cash' : a.years ? `${a.years} year${a.years > 1 ? 's' : ''}` : '',
@@ -2547,7 +2547,7 @@ function printReservationForms(apps) {
     const plots = presalePlots(a);
     const L = presaleLedger(a);
     const deposit = a.depositPerPlotCentavos ? plots.length * a.depositPerPlotCentavos / 100 : 0;
-    const plotRows = plots.map(p => '<tr><td>' + e(p.plotCode) + '</td><td>' + e(PRESALE_TYPE_LABEL[p.typeId] || p.typeId) + '</td><td>' + e(p.blockId || String(p.plotCode || '').split('-')[0]) + '</td><td>' + e(p.lotNo || '') + '</td></tr>').join('');
+    const plotRows = plots.map(p => '<tr><td>' + e(p.plotCode) + '</td><td>' + e(PRESALE_TYPE_LABEL[p.typeId] || p.typeId) + '</td><td>' + e(p.blockId || String(p.plotCode || '').split('-')[0]) + '</td><td>' + e(String(p.plotCode || '').split('-').pop() || p.lotNo || '') + '</td></tr>').join('');
     const payRows = (L.list || []).map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + e(when(x.date)) + '</td><td>' + e(x.ref || '') + '</td><td>' + e(PRESALE_METHOD_LABEL[x.method || a.method] || x.method || a.method || '') + '</td><td style="text-align:right">' + e(fmt2(x.amount)) + '</td></tr>').join('') || '<tr><td colspan="5" style="color:#777">No payment recorded yet.</td></tr>';
     return '<section>' +
       '<h2>Golden Harmonic Memorial Park</h2><div class="sub">Presale Reservation Form</div>' +
