@@ -139,9 +139,9 @@
       '<h1>Golden Harmonic Memorial Park</h1><div class="sub">Presale reservation slip</div>' +
       '<div>Reference number</div><div class="ref">' + e(r.ref) + '</div>' +
       '<table>' + plots.map((x) => row('Plot', e(nicePlot(x.plotCode)) + ' &middot; ' + e((TYPES[x.typeId] || { name: x.typeId }).name))).join('') +
-      (r.plan && r.total ? row('Payment plan', r.plan === 'cash' ? 'Spot cash &middot; ' + e(peso(r.total)) : e(r.years) + ' years &middot; ' + e(peso(r.monthly)) + ' a month &middot; total ' + e(peso(r.total))) : '') +
+      (r.plan && r.total ? row('Payment plan', r.plan === 'cash' ? 'Spot cash &middot; ' + e(peso(r.total)) : e(r.years) + ' years &middot; ' + e(peso(r.monthly)) + ' a month') : '') +
       row('You will pay by', e(m ? m.label : 'PayMongo')) +
-      (first ? row('Pay first', e(peso(first)) + ' down payment, credited to your total') : '') + '</table>' +
+      (first ? row('Pay first', e(peso(first)) + ' down payment, credited to your balance') : '') + '</table>' +
       '<div class="note">Your reservation is final once we receive your payment. Keep this slip and your reference number.</div>' +
       '<div class="foot">Office: ' + e(PAY_INFO.office || '') + (PAY_INFO.phone ? ' &middot; ' + e(PAY_INFO.phone) : '') + (PAY_INFO.email ? ' &middot; ' + e(PAY_INFO.email) : '') + '<br>Printed ' + e(new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' })) + '</div></body></html>';
     const f = document.createElement('iframe');
@@ -799,7 +799,7 @@
             <p style={S.lead}>Thank you. Please keep this reference number: <b style={{ fontSize: 22, color: '#2f5d4c' }}>{done.ref}</b></p>
             <div style={{ display: 'grid', gap: 8, fontSize: 18 }}>
               {(done.plots && done.plots.length ? done.plots : [{ plotCode: done.plotCode, typeId: done.typeId }]).map((x) => <div key={x.plotCode}><b>Plot:</b> {nicePlot(x.plotCode)} · {(TYPES[x.typeId] || { name: x.typeId }).name}</div>)}
-              <div><b>Plan:</b> {done.plan === 'cash' ? 'Spot cash · ' + peso(done.total) : done.years + ' years · ' + peso(done.monthly) + ' a month · total ' + peso(done.total)}</div>
+              <div><b>Plan:</b> {done.plan === 'cash' ? 'Spot cash · ' + peso(done.total) : done.years + ' years · ' + peso(done.monthly) + ' a month'}</div>
               <div><b>You will pay by:</b> {m.label}</div>
               {info ? <div><b>Where:</b> {info}</div> : null}
               {PAY_INFO.hours && done.method === 'cash' ? <div><b>Office hours:</b> {PAY_INFO.hours}</div> : null}
@@ -894,8 +894,8 @@
             <div style={{ ...S.note, marginTop: 8 }}>
               {typeId && cryptNote(typeId) ? <p><b>What you are buying:</b> {cryptNote(typeId)}</p> : null}
               <p><b>First payment (down payment):</b> {peso(deposit)}, credited toward your plan.{['gcash','maya'].includes(method) ? ' Your plots are held before the QR is shown. Upload proof after paying; an admin must verify it.' : ' Our staff will verify it before your plan continues.'}</p>
-              {plan === 'cash' ? <div><b>You pay:</b> {peso(deposit)} down payment first, then the remaining {peso(Math.max(0, total - deposit))} (total {peso(total)}) by {methodInfo.label}. The down payment is part of this total.</div> :
-                <div><b>You pay:</b> {peso(deposit)} down payment first, then {peso(monthly)} every month by {methodInfo.label} (the price list amount for {years} {years === 1 ? 'year' : 'years'}). Total {peso(total)}. The down payment is credited to your total, so your last payment is smaller and you finish a few months early. Monthly payments only start after the down payment is verified.</div>}
+              {plan === 'cash' ? <div><b>You pay:</b> {peso(deposit)} down payment first, then the remaining {peso(Math.max(0, total - deposit))} by {methodInfo.label}. The down payment is part of the price.</div> :
+                <div><b>You pay:</b> {peso(deposit)} down payment first, then {peso(monthly)} every month by {methodInfo.label} (the price list amount for {years} {years === 1 ? 'year' : 'years'}). The down payment is credited to your balance, so your last payment is smaller and you finish a few months early. Monthly payments only start after the down payment is verified.</div>}
               <div style={{ marginTop: 4, fontSize: 15 }}>Our staff will tell you exactly how and where to pay when they call you.</div>
             </div>
           </div>
