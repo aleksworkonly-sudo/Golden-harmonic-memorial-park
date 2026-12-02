@@ -139,9 +139,9 @@
       '<h1>Golden Harmonic Memorial Park</h1><div class="sub">Presale reservation slip</div>' +
       '<div>Reference number</div><div class="ref">' + e(r.ref) + '</div>' +
       '<table>' + plots.map((x) => row('Plot', e(nicePlot(x.plotCode)) + ' &middot; ' + e((TYPES[x.typeId] || { name: x.typeId }).name))).join('') +
-      (r.plan && r.total ? row('Payment plan', r.plan === 'cash' ? 'Spot cash &middot; ' + e(peso(r.total)) : e(r.years) + ' years &middot; ' + e(peso(r.monthly)) + ' a month &middot; total ' + e(peso(r.total))) : '') +
+      (r.plan && r.total ? row('Payment plan', r.plan === 'cash' ? 'Spot cash &middot; ' + e(peso(r.total)) : e(r.years) + ' years &middot; ' + e(peso(r.monthly)) + ' a month') : '') +
       row('You will pay by', e(m ? m.label : 'PayMongo')) +
-      (first ? row('Pay first', e(peso(first)) + ' down payment, credited to your total') : '') + '</table>' +
+      (first ? row('Pay first', e(peso(first)) + ' down payment, credited to your balance') : '') + '</table>' +
       '<div class="note">Your reservation is final once we receive your payment. Keep this slip and your reference number.</div>' +
       '<div class="foot">Office: ' + e(PAY_INFO.office || '') + (PAY_INFO.phone ? ' &middot; ' + e(PAY_INFO.phone) : '') + (PAY_INFO.email ? ' &middot; ' + e(PAY_INFO.email) : '') + '<br>Printed ' + e(new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' })) + '</div></body></html>';
     const f = document.createElement('iframe');
@@ -799,7 +799,7 @@
             <p style={S.lead}>Thank you. Please keep this reference number: <b style={{ fontSize: 22, color: '#2f5d4c' }}>{done.ref}</b></p>
             <div style={{ display: 'grid', gap: 8, fontSize: 18 }}>
               {(done.plots && done.plots.length ? done.plots : [{ plotCode: done.plotCode, typeId: done.typeId }]).map((x) => <div key={x.plotCode}><b>Plot:</b> {nicePlot(x.plotCode)} · {(TYPES[x.typeId] || { name: x.typeId }).name}</div>)}
-              <div><b>Plan:</b> {done.plan === 'cash' ? 'Spot cash · ' + peso(done.total) : done.years + ' years · ' + peso(done.monthly) + ' a month · total ' + peso(done.total)}</div>
+              <div><b>Plan:</b> {done.plan === 'cash' ? 'Spot cash · ' + peso(done.total) : done.years + ' years · ' + peso(done.monthly) + ' a month'}</div>
               <div><b>You will pay by:</b> {m.label}</div>
               {info ? <div><b>Where:</b> {info}</div> : null}
               {PAY_INFO.hours && done.method === 'cash' ? <div><b>Office hours:</b> {PAY_INFO.hours}</div> : null}
@@ -844,7 +844,7 @@
                 <div style={{ textAlign: 'right' }}><b style={{ color: discOf(l.typeId, 'cash') > 0 ? RED : 'inherit' }}>{peso(priceOf(l.typeId) - discOf(l.typeId, 'cash'))}</b>{discOf(l.typeId, 'cash') > 0 ? <div><Was n={priceOf(l.typeId)} size={14} /> <OffTag was={priceOf(l.typeId)} now={priceOf(l.typeId) - discOf(l.typeId, 'cash')} size={13} /></div> : null}</div>
                 {i < more.length ? <button type="button" onClick={() => removeMore(i)} style={{ border: '1.5px solid #a33', color: '#a33', background: '#fff', borderRadius: 8, padding: '6px 10px', fontSize: 15, cursor: 'pointer' }}>Remove</button> : <span style={{ fontSize: 14, color: '#4a564f' }}>(choosing now)</span>}
               </div>))}
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 18, padding: '10px 0 4px', borderTop: '2px solid #2f5d4c' }}><b>Total (spot cash)</b><span style={{ textAlign: 'right' }}><b style={{ color: listSum > spot ? RED : 'inherit' }}>{peso(spot)}</b>{listSum > spot ? <div><Was n={listSum} size={14} /> <OffTag was={listSum} now={spot} size={13} /></div> : null}</span></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 18, padding: '10px 0 4px', borderTop: '2px solid #2f5d4c' }}><b>Spot cash price</b><span style={{ textAlign: 'right' }}><b style={{ color: listSum > spot ? RED : 'inherit' }}>{peso(spot)}</b>{listSum > spot ? <div><Was n={listSum} size={14} /> <OffTag was={listSum} now={spot} size={13} /></div> : null}</span></div>
             <button type="button" onClick={addAnother} disabled={allLots.length >= MAX_PLOTS} style={{ marginTop: 8, width: '100%', minHeight: 56, fontSize: 19, fontWeight: 700, borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#1f4a39', cursor: allLots.length >= MAX_PLOTS ? 'default' : 'pointer', opacity: allLots.length >= MAX_PLOTS ? 0.5 : 1 }}>＋ Add another plot{allLots.length >= MAX_PLOTS ? ' (limit reached)' : ''}</button>
             <div style={{ fontSize: 15, color: '#4a564f', marginTop: 6 }}>You may reserve as many plots as you need. One payment plan covers all of them.</div>
           </div>
@@ -853,7 +853,7 @@
             <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: '.06em', color: '#7a5a1f' }}>STEP 1 OF PAYING</div>
             <div style={{ fontSize: 22, fontWeight: 800, margin: '4px 0 6px' }}>Pay {peso(deposit)} first</div>
             <div style={{ fontSize: 17, lineHeight: 1.45 }}>
-              Every plot needs a <b>{peso(3000)} down payment</b> ({allLots.length} {allLots.length === 1 ? 'plot' : 'plots'} = <b>{peso(deposit)}</b>). You must pay this first, whether you choose spot cash or monthly installment. Your {plan === 'cash' ? 'full payment' : 'monthly payments'} can only continue after our staff verify it. The {peso(deposit)} is part of your total, not extra. <a href="/company.html" target="_blank" rel="noopener" style={{ color: '#1f4a39', fontWeight: 700 }}>See our company documents</a>.
+              Every plot needs a <b>{peso(3000)} down payment</b> ({allLots.length} {allLots.length === 1 ? 'plot' : 'plots'} = <b>{peso(deposit)}</b>). You must pay this first, whether you choose spot cash or monthly installment. Your {plan === 'cash' ? 'full payment' : 'monthly payments'} can only continue after our staff verify it. The {peso(deposit)} is part of the price, not extra. <a href="/company.html" target="_blank" rel="noopener" style={{ color: '#1f4a39', fontWeight: 700 }}>See our company documents</a>.
             </div>
           </div>
 
@@ -874,7 +874,6 @@
                     <span style={{ flex: 1, fontSize: 18 }}>
                       <b>{tm.years} {tm.years === 1 ? 'year' : 'years'}</b> · <b>{peso(monthlyFor(tm))}</b> a month
                       {tm.best ? <span style={{ marginLeft: 8, fontSize: 13, background: '#2f5d4c', color: '#fff', borderRadius: 999, padding: '2px 10px' }}>Lowest monthly</span> : null}
-                      <br /><span style={{ fontSize: 15, color: '#4a564f' }}>Total <b style={{ color: listSum > instBase ? RED : 'inherit' }}>{peso(totalFor(tm))}</b> (+{Math.round(tm.surcharge * 100)}%){listSum > instBase ? <span> <Was n={listTotalFor(tm)} size={14} /> <OffTag was={listTotalFor(tm)} now={totalFor(tm)} size={13} /></span> : null}</span>
                     </span>
                   </label>))}
                 <div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: '1px dashed #b08544', background: '#fffdf6' }}>
@@ -895,8 +894,8 @@
             <div style={{ ...S.note, marginTop: 8 }}>
               {typeId && cryptNote(typeId) ? <p><b>What you are buying:</b> {cryptNote(typeId)}</p> : null}
               <p><b>First payment (down payment):</b> {peso(deposit)}, credited toward your plan.{['gcash','maya'].includes(method) ? ' Your plots are held before the QR is shown. Upload proof after paying; an admin must verify it.' : ' Our staff will verify it before your plan continues.'}</p>
-              {plan === 'cash' ? <div><b>You pay:</b> {peso(deposit)} down payment first, then the remaining {peso(Math.max(0, total - deposit))} (total {peso(total)}) by {methodInfo.label}. The down payment is part of this total.</div> :
-                <div><b>You pay:</b> {peso(deposit)} down payment first, then {peso(monthly)} every month by {methodInfo.label} (the price list amount for {years} {years === 1 ? 'year' : 'years'}). Total {peso(total)}. The down payment is credited to your total, so your last payment is smaller and you finish a few months early. Monthly payments only start after the down payment is verified.</div>}
+              {plan === 'cash' ? <div><b>You pay:</b> {peso(deposit)} down payment first, then the remaining {peso(Math.max(0, total - deposit))} by {methodInfo.label}. The down payment is part of the price.</div> :
+                <div><b>You pay:</b> {peso(deposit)} down payment first, then {peso(monthly)} every month by {methodInfo.label} (the price list amount for {years} {years === 1 ? 'year' : 'years'}). The down payment is credited to your balance, so your last payment is smaller and you finish a few months early. Monthly payments only start after the down payment is verified.</div>}
               <div style={{ marginTop: 4, fontSize: 15 }}>Our staff will tell you exactly how and where to pay when they call you.</div>
             </div>
           </div>

@@ -87,7 +87,7 @@ async function sendConfirmationEmail({ ref, name, email, plots, plan, years, tot
   const photoType = plots[0] && ['regular', 'premium', 'corner-premium'].includes(plots[0].typeId) ? plots[0].typeId : 'regular'; // email picture exists for these three types
   const rows = plots.map((p) => `<li><b>${esc(p.plotCode)}</b> &middot; ${esc(TYPE_LABEL[p.typeId] || p.typeId)}</li>`).join('');
   const planLine = plan === 'installment'
-    ? `${years} ${years === 1 ? 'year' : 'years'} &middot; ${peso(monthly)} a month &middot; total ${peso(total)}`
+    ? `${years} ${years === 1 ? 'year' : 'years'} &middot; ${peso(monthly)} a month`
     : `Spot cash &middot; ${peso(total)}`;
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>img.ar-photo{max-width:100%!important;height:auto!important}</style></head><body style="margin:0;background:#f6f1e8;font-family:Arial,Helvetica,sans-serif;color:#1f2a26">
 <div style="max-width:560px;margin:0 auto;padding:24px">
