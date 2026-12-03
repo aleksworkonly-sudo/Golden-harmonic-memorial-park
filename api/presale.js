@@ -185,18 +185,25 @@ module.exports = async function handler(req, res) {
     const one = b.ref ? String(b.ref).trim().toUpperCase() : '';
     if (one && !/^PS-\d{3,6}$/.test(one)) return res.status(400).json({ error: 'Enter a reference like PS-0042.' });
     const docs = one ? [await db.collection('presaleApplications').doc(one).get()] : (await db.collection('presaleApplications').get()).docs;
-    let enabled = 0, skipped = 0;
+    let enabled = 0, skipped = 0, why = '';
     let batch = db.batch(), n = 0;
     for (const d of docs) {
       const x = d.exists ? d.data() : null;
       const ok = x && x.accessVersion === undefined && !x.canonicalBookingId && x.status !== 'cancelled' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(x.email || ''));
-      if (!ok) { skipped++; continue; }
+      if (!ok) {
+        skipped++;
+        if (one) why = !x ? 'That reservation was not found.' : x.status === 'cancelled' ? 'That reservation is cancelled.'
+          : x.canonicalBookingId ? 'This reservation already has a payment booking (' + String(x.canonicalBookingId).slice(0, 12) + '...); it needs a review, not this button.'
+          : x.accessVersion !== undefined ? 'Buyer access is already on for this reservation (version ' + x.accessVersion + ').'
+          : 'The reservation has no valid email address.';
+        continue;
+      }
       batch.update(d.ref, { accessVersion: 1, buyerAccessEnabledAt: Date.now(), buyerAccessEnabledBy: uid });
       enabled++;
       if (++n === 400) { await batch.commit(); batch = db.batch(); n = 0; }
     }
     if (n) await batch.commit();
-    return res.status(200).json({ ok: true, enabled, skipped });
+    return res.status(200).json({ ok: true, enabled, skipped, why });
   }
 
   // Staff only: choose which Valor-family plots are on sale in the presale.

@@ -18,7 +18,7 @@
   async function enableAccess(ref){const t=await window.auth.currentUser.getIdToken();
     const r=await fetch('/api/presale',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'enableAccess',idToken:t,ref})});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Could not turn on access.');
-    el('support-status').textContent=`Buyer access turned on for ${j.enabled} reservation${j.enabled===1?'':'s'}${j.skipped?` (${j.skipped} skipped: cancelled, no valid email, or already set up)`:''}.`;}
+    el('support-status').textContent=`Buyer access turned on for ${j.enabled} reservation${j.enabled===1?'':'s'}${j.skipped?` (${j.skipped} skipped: cancelled, no valid email, or already set up)`:''}.${j.why?' '+j.why:''}`;}
   el('access-one').addEventListener('click',()=>run(async()=>{const ref=el('support-id').value.trim().toUpperCase();if(!ref)throw Error('Type the reservation reference (PS-0042) above first.');await enableAccess(ref);}));
   el('access-all').addEventListener('click',()=>run(async()=>{if(!confirm('Turn on online payment access for all older reservations that have a valid email?'))return;await enableAccess('');}));
   run(async()=>{await window.firebaseAuthReady;
