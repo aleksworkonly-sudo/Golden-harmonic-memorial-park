@@ -5120,24 +5120,25 @@ function PresaleApplications({
     inputMode: "numeric",
     value: amtText,
     onChange: e => setAmtText(e.target.value)
-  }), plotEl("label", {
+  }), sel.method === 'cash' ? plotEl("div", {
+    style: { background: '#eef6ef', border: '1px solid #b9d3bd', borderRadius: 8, padding: '10px 12px', marginBottom: 10, fontSize: 14, color: '#1f4a39' }
+  }, "Official receipt number: the system makes it for you when you press “Record payment received”. You don't type anything.") : plotEl(React.Fragment, null, plotEl("label", {
     style: {
       display: 'block',
       fontSize: 13,
       fontWeight: 600,
       marginBottom: 4
     }
-  }, sel.method === 'cheque' ? 'Cheque number' : sel.method === 'cash' ? 'Official receipt number (made automatically — leave blank)' : sel.method === 'gcash' ? 'GCash reference number' : 'Bank reference number'), plotEl("input", {
+  }, sel.method === 'cheque' ? 'Cheque number' : sel.method === 'cash' ? 'Official receipt number' : sel.method === 'gcash' ? 'GCash reference number' : 'Bank reference number'), plotEl("input", {
     style: {
       width: '100%',
       boxSizing: 'border-box',
       padding: 8,
       marginBottom: 10
     },
-    placeholder: sel.method === 'cash' ? 'Automatic: OR-000001, OR-000002 ...' : '',
     value: refText,
     onChange: e => setRefText(e.target.value)
-  }), plotEl("input", {
+  })), plotEl("input", {
     style: {
       width: '100%',
       boxSizing: 'border-box',
