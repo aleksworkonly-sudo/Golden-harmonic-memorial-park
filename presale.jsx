@@ -897,6 +897,7 @@
               {plan === 'cash' ? <div><b>You pay:</b> {peso(deposit)} down payment first, then the remaining {peso(Math.max(0, total - deposit))} by {methodInfo.label}. The down payment is part of the price.</div> :
                 <div><b>You pay:</b> {peso(deposit)} down payment first, then {peso(monthly)} every month by {methodInfo.label} (the price list amount for {years} {years === 1 ? 'year' : 'years'}). The down payment is credited to your balance, so your last payment is smaller and you finish a few months early. Monthly payments only start after the down payment is verified.</div>}
               <div style={{ marginTop: 4, fontSize: 15 }}>Our staff will tell you exactly how and where to pay when they call you.</div>
+              <div style={{ marginTop: 8, fontSize: 14, fontStyle: 'italic', color: '#4a564f' }}><b>Disclaimer:</b> Prices are subject to change without prior notice due to market fluctuations, supplier adjustments, government regulations, and other circumstances beyond our control.</div>
             </div>
           </div>
 
