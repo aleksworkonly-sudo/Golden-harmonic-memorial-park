@@ -602,7 +602,7 @@ function App() {
           ref,
           message: 'Checkout returned. Payment confirmation is still pending. Open secure payment history to check the recorded result.'
         });
-        if (type === 'portal_installment') window.location.assign('/my-payments?mode=account');
+        if (type === 'portal_installment') window.location.assign('/my-payments');
         window.history.replaceState(null, '', window.location.pathname + window.location.hash);
       } else if (status === 'cancelled') {
         setPaymentNotice({
@@ -725,7 +725,7 @@ function App() {
         <LightboxRoot>
           <Header />
           <main>
-            <Hero onOpenPortal={() => { window.location.href='/my-payments?mode=account'; }} />
+            <Hero onOpenPortal={() => { window.location.href='/my-payments'; }} />
           <Tiers tiers={tiers} />
           <Mausoleum />
           <PaymentPlans tiers={tiers} />
@@ -2354,7 +2354,7 @@ function PortalDashboard({ customer, onLogout }) {
     <section className="gh-portal-empty" aria-label="Secure payment history">
       <h3>Your secure payment history</h3>
       <p>Open secure payment history to view your current balance, acknowledgements and payment options. Contact the office if access is still being prepared.</p>
-      <a className="gh-portal-btn-primary" style={{display:'block',boxSizing:'border-box',minHeight:44,textAlign:'center',textDecoration:'none'}} href="/my-payments?mode=account">Open secure payment history</a>
+      <a className="gh-portal-btn-primary" style={{display:'block',boxSizing:'border-box',minHeight:44,textAlign:'center',textDecoration:'none'}} href="/my-payments">Open secure payment history</a>
       <button type="button" className="gh-portal-link-btn" onClick={onLogout}>Log out</button>
     </section>
   );
@@ -2398,7 +2398,7 @@ function PortalDashboard({ customer, onLogout }) {
 
       {/* Payment Options Header / Tabs */}
       <div className="gh-portal-section">
-        <a href="/my-payments?mode=account" className="gh-portal-link-btn">Open secure payment history for your accounts</a>
+        <a href="/my-payments" className="gh-portal-link-btn">Open secure payment history for your accounts</a>
         <h4>Make a payment</h4>
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
           <button
