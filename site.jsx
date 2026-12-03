@@ -1767,6 +1767,10 @@ function PaymentPlans({ tiers }) {
 
         })}
 
+        <p className="small fade-up" style={{ maxWidth: 720, margin: '0 0 28px', fontStyle: 'italic' }}>
+          <strong>Disclaimer:</strong> Prices are subject to change without prior notice due to market fluctuations, supplier adjustments, government regulations, and other circumstances beyond our control.
+        </p>
+
         <div className="fade-up" style={{ maxWidth: 420, marginBottom: 44 }}>
           <PaymentCalculator tiers={tiers} />
         </div>
