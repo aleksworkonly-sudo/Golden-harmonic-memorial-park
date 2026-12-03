@@ -176,6 +176,22 @@ module.exports = async function handler(req, res) {
     return res.status(r.status).json(r.body);
   }
 
+  // Staff only: hand out the next Official Receipt number (OR-000001, OR-000002, ...). Never reused.
+  if (b.action === 'nextReceipt') {
+    let uid;
+    try { uid = (await admin.auth().verifyIdToken(String(b.idToken || ''))).uid; } catch (e) { return res.status(401).json({ error: 'Please log in again.' }); }
+    const u = await db.collection('users').doc(uid).get();
+    if (!u.exists || u.data().disabled === true || !['staff', 'admin', 'superadmin'].includes(u.data().role)) return res.status(403).json({ error: 'Only staff can do this.' });
+    const ref = db.collection('counters').doc('officialReceipt');
+    const n = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const next = (snap.exists && Number.isInteger(snap.data().n) ? snap.data().n : 0) + 1;
+      tx.set(ref, { n: next, updatedAt: Date.now(), updatedBy: uid });
+      return next;
+    });
+    return res.status(200).json({ ok: true, receiptNo: 'OR-' + String(n).padStart(6, '0') });
+  }
+
   // Staff only: let buyers of older (cash / office) reservations open their payment progress online.
   if (b.action === 'enableAccess') {
     let uid;

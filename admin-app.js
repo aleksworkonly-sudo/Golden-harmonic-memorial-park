@@ -4174,8 +4174,8 @@ function PresaleApplications({
       setToast('Please write the amount received.');
       return;
     }
-    if (!refText.trim()) {
-      setToast('Please write the receipt, cheque or GCash reference first.');
+    if (!refText.trim() && a.method !== 'cash') {
+      setToast('Please write the cheque, GCash or bank reference first.');
       return;
     }
     const L = presaleLedger(a);
@@ -4191,12 +4191,22 @@ function PresaleApplications({
     }
     setBusy(true);
     try {
+      let refValue = refText.trim();
+      if (!refValue) { // cash: the system assigns the next Official Receipt number
+        const user = window.auth && window.auth.currentUser;
+        if (!user) throw new Error('Please log in again.');
+        const r = await fetch('/api/presale', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'nextReceipt', idToken: await user.getIdToken() }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.receiptNo) throw new Error(j.error || 'Could not make a receipt number. Try again.');
+        refValue = j.receiptNo;
+      }
       const payIndex = (a.payments || []).length;
       const now = Date.now();
       const entry = {
         amount,
         date: now,
-        ref: refText.trim(),
+        ref: refValue,
         method: a.method,
         remarks: remarksText.trim(),
         by: actor
@@ -4211,7 +4221,7 @@ function PresaleApplications({
       const patch = {
         payments: firebase.firestore.FieldValue.arrayUnion(entry),
         status: 'paid',
-        paymentReference: refText.trim(),
+        paymentReference: refValue,
         paymentConfirmedAt: a.paymentConfirmedAt || now,
         confirmedBy: actor
       };
@@ -5117,13 +5127,14 @@ function PresaleApplications({
       fontWeight: 600,
       marginBottom: 4
     }
-  }, sel.method === 'cheque' ? 'Cheque number' : sel.method === 'cash' ? 'Official receipt number' : sel.method === 'gcash' ? 'GCash reference number' : 'Bank reference number'), plotEl("input", {
+  }, sel.method === 'cheque' ? 'Cheque number' : sel.method === 'cash' ? 'Official receipt number (made automatically — leave blank)' : sel.method === 'gcash' ? 'GCash reference number' : 'Bank reference number'), plotEl("input", {
     style: {
       width: '100%',
       boxSizing: 'border-box',
       padding: 8,
       marginBottom: 10
     },
+    placeholder: sel.method === 'cash' ? 'Automatic: OR-000001, OR-000002 ...' : '',
     value: refText,
     onChange: e => setRefText(e.target.value)
   }), plotEl("input", {
