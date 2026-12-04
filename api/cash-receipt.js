@@ -6,10 +6,8 @@ const { makeCore, HttpError, publicShape, phDateTime } = require('./_cash-core')
 const { qrSvg } = require('./_qr');
 
 function baseUrl(req) {
-  const env = process.env.NEXT_PUBLIC_APP_URL;
-  if (env) return env.replace(/\/+$/, '');
   const host = req.headers && (req.headers['x-forwarded-host'] || req.headers.host);
-  return host ? 'https://' + host : '';
+  return require('../lib/public-url').publicBaseUrl(process.env.NEXT_PUBLIC_APP_URL, host ? 'https://' + host : '');
 }
 const verifyUrl = (req, r) => baseUrl(req) + '/receipt?no=' + encodeURIComponent(r.receiptNo) + '&t=' + r.verifyToken;
 

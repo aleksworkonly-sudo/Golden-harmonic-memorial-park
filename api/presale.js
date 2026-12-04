@@ -372,7 +372,7 @@ module.exports = async function handler(req, res) {
     const proto = req.headers['x-forwarded-proto'] || 'https';
     await sendConfirmationEmail({
       ref: result.ref, name, email, plots, plan, years, total, monthly, method,
-      baseUrl: process.env.NEXT_PUBLIC_APP_URL || `${proto}://${host}`
+      baseUrl: require('../lib/public-url').publicBaseUrl(process.env.NEXT_PUBLIC_APP_URL, `${proto}://${host}`)
     });
 
     return res.status(200).json({ ok: true, ref: result.ref, plotCode: result.plotCode, typeId: result.typeId, plots: plots.map((x) => ({ plotCode: x.plotCode, typeId: x.typeId, price: x.price - discOf(x.typeId, plan === 'installment' ? 'installment' : 'cash') })), plan, years, method, total, monthly, spot });
