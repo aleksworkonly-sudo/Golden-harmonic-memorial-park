@@ -86,7 +86,7 @@ module.exports = async function handler(req, res) {
       ? `Monthly installment, ${a.years} ${a.years === 1 ? 'year' : 'years'} (${peso(current ? current.monthly : a.monthly)} a month)`
       : 'Spot cash';
     const host = req.headers['x-forwarded-host'] || req.headers.host || '';
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || `${req.headers['x-forwarded-proto'] || 'https'}://${host}`;
+    const baseUrl = require('../lib/public-url').publicBaseUrl(process.env.NEXT_PUBLIC_APP_URL, `${req.headers['x-forwarded-proto'] || 'https'}://${host}`);
     const trackUrl = `${baseUrl}/my-payments?ref=${encodeURIComponent(ref)}`;
 
     const row = (k, v) => `<tr><td style="padding:8px 0;color:#4a564f;width:42%;border-top:1px solid #eee">${k}</td><td style="padding:8px 0;border-top:1px solid #eee"><b>${v}</b></td></tr>`;
