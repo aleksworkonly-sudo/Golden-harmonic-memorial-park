@@ -661,16 +661,24 @@
 
     const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
+    // Browsers can fill saved details without telling the page, so read what is actually in the boxes.
+    const readForm = () => {
+      const v = (id, k) => { const el = document.getElementById(id); return el && el.value ? el.value : form[k]; };
+      return { ...form, name: v('ps-name', 'name'), address: v('ps-addr', 'address'), mobile: v('ps-mob', 'mobile'), email: v('ps-mail', 'email') };
+    };
+
     const submit = async (e) => {
       e.preventDefault();
       setError('');
+      const fv = readForm(); // browser-saved details count even if the page was not told
+      setForm(fv);
       if (!recovery && ['gcash','maya'].includes(method) && !wallets[method]) return setError('A verified receiving QR is not available for this method yet. Please contact the office or choose another payment method.');
       if (!recovery) {
-      if (form.name.trim().length < 3) return setError('Please write your full name.');
-      if (form.address.trim().length < 5) return setError('Please write your complete address.');
-      if (form.mobile.replace(/\D/g, '').length < 10) return setError('Please write your mobile number (11 digits).');
-      if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return setError('Please write a correct email address.');
-      if (!form.consent) return setError('Please tick the box so our staff may contact you.');
+      if (fv.name.trim().length < 3) return setError('Please write your full name.');
+      if (fv.address.trim().length < 5) return setError('Please write your complete address.');
+      if (fv.mobile.replace(/\D/g, '').length < 10) return setError('Please write your mobile number (11 digits).');
+      if (!/^\S+@\S+\.\S+$/.test(fv.email.trim())) return setError('Please write a correct email address.');
+      if (!fv.consent) return setError('Please tick the box so our staff may contact you.');
       if (plan === 'installment' && customNum > 0 && customNum < monthlyFor(term)) return setError('Your own monthly amount cannot be less than ' + peso(monthlyFor(term)) + '. Please write that amount or more, or leave it empty.');
       }
       setBusy(true);
@@ -679,8 +687,8 @@
         const payload = recovery || {
           lots: allLots.map((l) => ({ block: l.block, lot: l.lot })), plan, years: plan === 'cash' ? 0 : years, method,
           customMonthly: plan === 'installment' && customNum > 0 ? customNum : 0,
-          name: form.name, address: form.address, mobile: form.mobile, email: form.email,
-          consent: form.consent, website: form.website,
+          name: fv.name, address: fv.address, mobile: fv.mobile, email: fv.email,
+          consent: fv.consent, website: fv.website,
           ...(manual ? {requestId:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')} : {})
         };
         if (payload.requestId) {
