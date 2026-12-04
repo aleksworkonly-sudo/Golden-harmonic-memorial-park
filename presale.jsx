@@ -811,7 +811,7 @@
               <b>What happens next:</b> our staff will call you to check your name and address. Your plot stays reserved while we do this. Your reservation is final once we receive your payment.
             </div>
             <div style={{ ...S.note, marginTop: 12 }}>
-              <b>Track your payments anytime:</b> open <a href={'/my-payments?ref=' + encodeURIComponent(done.ref)} target="_blank" rel="noopener" style={{ color: '#2f5d4c', fontWeight: 700 }}>Check my payments</a> and type your reference number and mobile number. You can see how many months are left.
+              <b>Track your payments anytime:</b> open <a href={'/my-payments?ref=' + encodeURIComponent(done.ref)} target="_blank" rel="noopener" style={{ color: '#2f5d4c', fontWeight: 700 }}>Check my payments</a> and type the email you used. We send you a private link that shows how much you paid and how many months are left.
             </div>
             <button type="button" style={{ ...S.big, marginTop: 18, background: '#fff', color: '#1f4a39', border: '2px solid #2f5d4c' }} onClick={() => printMyReservation(done)}>Print or save my reservation (PDF)</button>
             <button type="button" style={{ ...S.big, marginTop: 18 }} onClick={closeAll}>Close</button>
