@@ -133,15 +133,21 @@
       return () => clearTimeout(timer);
     }, [data]);
 
+    // Browsers can fill saved details without telling the page; read what is actually in the boxes.
+    const typedValues = (form) => {
+      const typed = (id, fallback) => { const el = form && (form.elements ? form.elements[id] : form.getElementById && form.getElementById(id)); return el && el.value ? el.value : fallback; };
+      return { ref: typed('payment-reference', reference).trim().toUpperCase(), mail: typed('payment-email', email).trim(), pass: typed('payment-password', password) };
+    };
     const submit = (event) => {
       event.preventDefault();
-      if (mode === 'reservation') return run(() => api('request_link', { reference, email }), (result) => setMessage(result.message));
+      const { ref, mail, pass } = typedValues(event.currentTarget);
+      if (mode === 'reservation') return run(() => api('request_link', { reference: ref, email: mail }), (result) => setMessage(result.message));
       run(async () => {
         if (!window.auth) throw new Error('Sign-in could not load. Reload the page or contact the office.');
         try {
           await window.firebaseAuthReady;
           await window.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-          const login = await window.auth.signInWithEmailAndPassword(email.trim(),password);
+          const login = await window.auth.signInWithEmailAndPassword(mail,pass);
           accountUid.current = login.user.uid;
         } catch (_) { throw new Error('Could not sign in. Check your email and password, or contact the office for help.'); }
         setPassword('');
@@ -182,7 +188,7 @@
               h(Field, { id:'payment-email', label:mode === 'reservation' ? 'Registered email address' : 'Account email', type:'email', value:email, required:true, maxLength:254, autoComplete:'email', onChange:(e) => setEmail(e.target.value) }),
               mode === 'account' && h(Field, { id:'payment-password', label:'Password', type:'password', value:password, required:true, autoComplete:'current-password', onChange:(e) => setPassword(e.target.value) }),
               h('button', { className:'pv-primary pv-block', type:'submit', disabled:busy }, busy ? 'Please wait…' : mode === 'reservation' ? 'Send verification link' : 'Sign in')),
-            mode==='account' && h('button',{type:'button',className:'pv-secondary pv-block',disabled:busy,onClick:()=>run(()=>window.AccountAuth.reset(email),setMessage)},'Forgot password'),
+            mode==='account' && h('button',{type:'button',className:'pv-secondary pv-block',disabled:busy,onClick:()=>run(()=>window.AccountAuth.reset(typedValues(document).mail),setMessage)},'Forgot password'),
             h('a',{className:'pv-secondary pv-block',href:'/account-activate.html?new=1'},'Activate account / resend setup link')),
           h('aside', { className:'pv-card' }, h('h2', null, mode === 'reservation' ? 'A simple, private check' : 'Your account stays yours'),
             h('ol', { className:'pv-steps' }, h('li', null, 'Verify your access with your registered email or account login.'), h('li', null, 'Review your recorded payments and balance.'), h('li', null, 'Contact the office if a payment or date needs checking.')),
