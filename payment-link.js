@@ -25,4 +25,6 @@
       status.textContent = `${error.message || 'Verification did not finish.'} If the connection was interrupted, request a new link.`;
     }
   });
+  // Open automatically; the button stays as a fallback if this does not finish.
+  if (!button.disabled) button.click();
 })();
