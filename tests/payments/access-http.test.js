@@ -82,7 +82,7 @@ test('Brevo sender uses a fixed template/subject and never forwards provider err
   await sender({to:'buyer@example.test',url:ORIGIN+'/payment-link.html#access=test'});
   const payload=JSON.parse(requests[0][1].body);
   assert.deepEqual(payload.to,[{email:'buyer@example.test'}]);
-  assert.ok(payload.textContent.includes('expires in 15 minutes'));
+  assert.ok(payload.textContent.includes('expires in 24 hours'));
   assert.equal(payload.htmlContent,undefined);
 });
 
