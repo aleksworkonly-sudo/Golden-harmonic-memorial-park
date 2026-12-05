@@ -2429,7 +2429,7 @@ function PortalDashboard({ customer, onLogout }) {
         {payTab === 'online' ? (
           <div style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: 16 }}>
             <p className="gh-portal-help">Open secure payment access to review office-approved amounts, the 2.5% buyer fee and your saved PayMongo checkout status.</p>
-            <a className="gh-portal-btn-primary" href="/my-payments.html?mode=account">Open secure online payments</a>
+            <a className="gh-portal-btn-primary" href="/my-payments">Open secure online payments</a>
           </div>
         ) : (
           <div>

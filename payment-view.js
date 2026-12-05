@@ -74,7 +74,7 @@
 
   function App() {
     const query = new URLSearchParams(location.search);
-    const [mode,setMode] = useState(query.get('mode') === 'account' || location.pathname==='/my-account' ? 'account' : 'reservation');
+    const [mode,setMode] = useState('reservation');
     const [enabled,setEnabled] = useState(null);
     const [reference,setReference] = useState((query.get('ref') || '').slice(0,32));
     const [email,setEmail] = useState('');
@@ -179,7 +179,7 @@
           h('button', { className:'pv-secondary', onClick:close }, 'Sign out'))
         : h('div', { className:'pv-access-grid' },
           h('section', { className:'pv-card' }, h('div', { className:'pv-tabs', role:'group', 'aria-label':'Choose how to access your records' },
-            [['reservation','Reservation email link'],['account','Account login']].map(([value,label]) => h('button', { key:value, type:'button', className:'pv-tab', 'aria-pressed':mode === value,
+            [].map(([value,label]) => h('button', { key:value, type:'button', className:'pv-tab', 'aria-pressed':mode === value,
               onClick:() => { clear(); setMode(value); } }, label))),
             h('h2', null, mode === 'reservation' ? 'Open your reservation' : 'Sign in to your account'),
             h('p', { className:'pv-muted' }, mode === 'reservation' ? 'We’ll send a private link to the email already registered with your reservation.' : 'Use your buyer email and password to view all your connected contracts.'),
