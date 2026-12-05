@@ -1630,7 +1630,6 @@ function PaymentCalculator({ tiers }) {
 
         <>
             <div className="box"><div className="lbl">Surcharge ({Math.round(term.surcharge * 100)}%)</div><div className="val">{fmt(surchargeAmt)}</div></div>
-            <div className="box"><div className="lbl">Total over {term.months}mo</div><div className="val">{fmt(total)}</div></div>
             {staffArranged ?
             <div className="box wide"><div className="lbl">Down payment and monthly</div><div className="val" style={{ fontSize: 16 }}>Please ask our staff for assistance</div></div> :
             <>
