@@ -83,7 +83,7 @@ async function sendConfirmationEmail({ ref, name, email, plots, plan, years, tot
   if (!apiKey || !email) return;
   const senderEmail = process.env.SENDER_EMAIL || 'noreply@goldenharmonic.com';
   const senderName = process.env.SENDER_NAME || 'Golden Harmonic Memorial Park';
-  const trackUrl = `${baseUrl}/my-payments?ref=${encodeURIComponent(ref)}`;
+  const trackUrl = await require('../lib/payments/email-link').mintEmailLink({ db: getDb(), ref, baseUrl, fallback: `${baseUrl}/my-payments?ref=${encodeURIComponent(ref)}` });
   const photoType = plots[0] && ['regular', 'premium', 'corner-premium'].includes(plots[0].typeId) ? plots[0].typeId : 'regular'; // email picture exists for these three types
   const rows = plots.map((p) => `<li><b>${esc(p.plotCode)}</b> &middot; ${esc(TYPE_LABEL[p.typeId] || p.typeId)}</li>`).join('');
   const planLine = plan === 'installment'
@@ -110,7 +110,7 @@ async function sendConfirmationEmail({ ref, name, email, plots, plan, years, tot
 <b>What happens next:</b> our staff will call you to check your name and address. Your plot stays reserved while we do this. Your reservation is final once we receive your payment.
 </div>
 <p><a href="${esc(trackUrl)}" style="display:inline-block;background:#2f5d4c;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:bold">Check my payments</a></p>
-<p style="font-size:14px;color:#4a564f">You can open this link anytime to see how much you have paid, how many months are left and your next due date. The page will ask for your reference number (already filled in) and the email you used for this reservation, then it sends you a private link.</p>
+<p style="font-size:14px;color:#4a564f">You can open this link anytime to see how much you have paid, how many months are left and your next due date. It opens straight to your account, no password needed.</p>
 </div></div></body></html>`;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 6000);
