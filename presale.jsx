@@ -128,6 +128,14 @@
     const m = /^P-0*(\d+)$/.exec(String(plotCode || '')); return m ? lotLabel(Number(m[1])) : plotCode;
   }
   function peso(n) { return '₱' + Number(n).toLocaleString('en-PH',{minimumFractionDigits:Number.isInteger(Number(n))?0:2,maximumFractionDigits:2}); }
+  function completeReservation(r, expectedMethod) {
+    return r?.ok === true && /^PS-\d{3,6}$/.test(r.ref || '') &&
+      METHODS.some(m => m.id === r.method) && (!expectedMethod || r.method === expectedMethod) &&
+      Array.isArray(r.plots) && r.plots.length > 0 && r.plots.every(p => typeof p.plotCode === 'string' && p.plotCode && typeof p.typeId === 'string' && p.typeId) &&
+      ['cash','installment'].includes(r.plan) && Number.isFinite(r.total) && r.total > 0 &&
+      Number.isFinite(r.monthly) && r.monthly >= 0 && (r.plan === 'cash' || Number.isInteger(r.years) && r.years > 0) &&
+      (!['gcash','maya'].includes(r.method) || r.paymentFlow === 'manual_qr' && Number.isSafeInteger(r.depositCentavos) && r.depositCentavos > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.deadlineDate || ''));
+  }
   // The buyer's own copy: a one-page slip they can print or save as PDF (print dialog > Save as PDF).
   function printMyReservation(r) {
     const e = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -140,7 +148,7 @@
       '<div>Reference number</div><div class="ref">' + e(r.ref) + '</div>' +
       '<table>' + plots.map((x) => row('Plot', e(nicePlot(x.plotCode)) + ' &middot; ' + e((TYPES[x.typeId] || { name: x.typeId }).name))).join('') +
       (r.plan && r.total ? row('Payment plan', r.plan === 'cash' ? 'Spot cash &middot; ' + e(peso(r.total)) : e(r.years) + ' years &middot; ' + e(peso(r.monthly)) + ' a month') : '') +
-      row('You will pay by', e(m ? m.label : 'PayMongo')) +
+      row('You will pay by', e(m ? m.label : 'Contact the office')) +
       (first ? row('Pay first', e(peso(first)) + ' down payment, credited to your balance') : '') + '</table>' +
       '<div class="note">Your reservation is final once we receive your payment. Keep this slip and your reference number.</div>' +
       '<div class="foot">Office: ' + e(PAY_INFO.office || '') + (PAY_INFO.phone ? ' &middot; ' + e(PAY_INFO.phone) : '') + (PAY_INFO.email ? ' &middot; ' + e(PAY_INFO.email) : '') + '<br>Printed ' + e(new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' })) + '</div></body></html>';
@@ -580,7 +588,7 @@
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [done, setDone] = useState(() => {
-      try { return JSON.parse(sessionStorage.getItem('ghmp-presale-payment') || 'null'); } catch (_) { return null; }
+      try { const saved=JSON.parse(sessionStorage.getItem('ghmp-presale-payment') || 'null'); return completeReservation(saved) ? saved : null; } catch (_) { return null; }
     });
     const [wallets,setWallets] = useState({gcash:false,maya:false});
     const [accountsEnabled,setAccountsEnabled] = useState(false);
@@ -702,18 +710,27 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        if (res.ok && data.ok) {
+        if (res.ok && completeReservation(data, payload.method)) {
           if (data.paymentFlow === 'manual_qr') sessionStorage.setItem('ghmp-presale-payment',JSON.stringify(data));
           sessionStorage.removeItem('ghmp-presale-request');setRecovery(null);
-          if (method === 'paymongo') {
+          if (payload.method === 'paymongo') {
             window.location.assign('/my-payments.html?mode=reservation&ref=' + encodeURIComponent(data.ref));
             return;
           }
           setDone(data);
           return;
         }
+        if (res.ok) {
+          setError('The server did not return a complete reservation confirmation. Do not pay yet. Retry the saved request to check its result, or contact the office.');
+          return;
+        }
         if (!res.ok) {
           if (res.status < 500) { sessionStorage.removeItem('ghmp-presale-request');setRecovery(null); }
+          if (data.code === 'INVALID_RESERVATION_FORM') {
+            setF('website', '');
+            setError(data.error);
+            return;
+          }
           if (res.status === 405) {
             setError('The local preview server (Live Server) cannot process API payments. Please run via "vercel dev" or test on the deployed site.');
             return;
@@ -797,7 +814,7 @@
         <p><a href="/my-payments?mode=reservation">Already have a reference? Open secure payment access</a></p>
       </div></div>;
     } else if (done) {
-      const m = METHODS.find((x) => x.id === done.method) || { label: 'PayMongo' };
+      const m = METHODS.find((x) => x.id === done.method) || { label: 'Contact the office' };
       const info = { cash: PAY_INFO.office, gcash: PAY_INFO.gcash, bank: PAY_INFO.bank, cheque: PAY_INFO.cheque, paymongo: 'PayMongo Gateway (GCash, Maya, Cards)' }[done.method];
       body = (
         <div style={WRAP}>
@@ -921,7 +938,7 @@
             <input id="ps-mail" style={S.input} value={form.email} onChange={(e) => setF('email', e.target.value)} inputMode="email" autoComplete="email" aria-describedby="ps-mail-help" />
             <p id="ps-mail-help" style={{fontSize:15,lineHeight:1.5}}>Use your own email address. {accountsEnabled?'After your first payment is verified, we will send you a link to activate your account for future payments. ':''}Check the spelling before sending your details.</p>
             {/* honeypot: people never see or fill this */}
-            <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(e) => setF('website', e.target.value)} style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
+            <input type="hidden" name="website" autoComplete="off" value={form.website} />
             <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 16, fontSize: 17, lineHeight: 1.4, cursor: 'pointer' }}>
               <input type="checkbox" checked={form.consent} onChange={(e) => setF('consent', e.target.checked)} style={{ width: 26, height: 26, flexShrink: 0 }} />
               <span>I agree that Golden Harmonic staff may call me to check my name and address.</span>

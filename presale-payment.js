@@ -2,6 +2,7 @@
 
 (() => {
   const h = React.createElement;
+  const peso = value => new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(value);
   function PresalePayment({ reservation }) {
     const [saved,setSaved] = React.useState(null), [accessLost,setAccessLost] = React.useState(false);
     const heading = React.useRef(null);
@@ -10,7 +11,12 @@
       h('div',{className:'pv-card'},h('p',{className:'pv-eyebrow'},'Plots held · payment verification separate'),
         h('h2',{ref:heading,tabIndex:-1},saved?'Payment submitted — pending admin verification':'Your plots are held. Complete your payment step.'),
         h('p',null,`Reservation ${reservation.ref} · ${reservation.plots.map(p=>p.plotCode).join(' · ')}`),
+        h('p',null,`Payment method: ${reservation.method==='gcash'?'GCash':'Maya'} · First payment: ${peso(reservation.depositCentavos / 100)}`),
+        h('p',null,`Contract total: ${peso(reservation.total)} · ${reservation.plan==='cash'?'Spot cash':`${reservation.years}-year installment plan`}`),
         h('p',null,`Original reservation deadline: ${reservation.deadlineDate} (Philippines).`),
+        h('p',{role:'status'},reservation.confirmationEmail==='accepted'
+          ? 'Your reservation confirmation was accepted by our email service. Check your inbox and spam folder.'
+          : 'Your reservation is saved. If you have not received its email, open secure payment access below and request a verification link with your reference and registered email.'),
         h('p',null,'The deposit is credited toward your plan. Only admin verification changes your balance.'),
         h('a',{className:'pv-secondary',href:`/my-payments?mode=reservation&ref=${encodeURIComponent(reservation.ref)}`},'Open secure payment access'),
         window.ghPrintReservation?h('button',{type:'button',className:'pv-secondary',onClick:()=>window.ghPrintReservation(reservation)},'Print or save my reservation (PDF)'):null),

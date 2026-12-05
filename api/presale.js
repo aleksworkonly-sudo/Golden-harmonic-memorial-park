@@ -78,9 +78,9 @@ const METHOD_LABEL = { cash: 'Cash at our office', gcash: 'GCash', bank: 'Bank t
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const peso = (n) => '\u20B1' + Number(n || 0).toLocaleString('en-PH',{maximumFractionDigits:2});
 
-async function sendConfirmationEmail({ ref, name, email, plots, plan, years, total, monthly, method, baseUrl }) {
+async function sendConfirmationEmail({ ref, name, email, plots, plan, years, total, monthly, method, baseUrl, depositCentavos }) {
   const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey || !email) return;
+  if (!apiKey || !email) return 'unavailable';
   const senderEmail = process.env.SENDER_EMAIL || 'noreply@goldenharmonic.com';
   const senderName = process.env.SENDER_NAME || 'Golden Harmonic Memorial Park';
   const trackUrl = await require('../lib/payments/email-link').mintEmailLink({ db: getDb(), ref, baseUrl, fallback: `${baseUrl}/my-payments?ref=${encodeURIComponent(ref)}` });
@@ -106,11 +106,12 @@ async function sendConfirmationEmail({ ref, name, email, plots, plan, years, tot
 <p style="margin-bottom:4px"><b>Your plot${plots.length > 1 ? 's' : ''}</b></p>
 <ul style="margin-top:0;padding-left:20px">${rows}</ul>
 <p><b>Plan:</b> ${planLine}<br><b>You will pay by:</b> ${esc(METHOD_LABEL[method] || method)}</p>
+${Number.isSafeInteger(depositCentavos) ? `<p><b>First payment:</b> ${peso(depositCentavos / 100)}, credited toward your contract total of ${peso(total)}. Your payment is not yet verified.</p>` : ''}
 <div style="background:#fff3c9;border:1px solid #d9a62e;border-radius:10px;padding:12px 14px;margin:16px 0">
 <b>What happens next:</b> our staff will call you to check your name and address. Your plot stays reserved while we do this. Your reservation is final once we receive your payment.
 </div>
 <p><a href="${esc(trackUrl)}" style="display:inline-block;background:#2f5d4c;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:bold">Check my payments</a></p>
-<p style="font-size:14px;color:#4a564f">You can open this link anytime to see how much you have paid, how many months are left and your next due date. It opens straight to your account, no password needed.</p>
+<p style="font-size:14px;color:#4a564f">Use this link to open your reservation payment access. If it has expired, request a new link using your reservation reference and registered email. Account activation is separate and follows a qualifying verified payment.</p>
 </div></div></body></html>`;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 6000);
@@ -126,9 +127,11 @@ async function sendConfirmationEmail({ ref, name, email, plots, plan, years, tot
       }),
       signal: ctl.signal
     });
-    if (!r.ok) console.error('[presale] confirmation email failed', r.status, await r.text());
+    if (!r.ok) { console.error('[presale] confirmation email failed', r.status); return 'failed'; }
+    return 'accepted';
   } catch (e) {
-    console.error('[presale] confirmation email error', e && e.message);
+    console.error('[presale] confirmation email interrupted');
+    return 'uncertain';
   } finally { clearTimeout(timer); }
 }
 
@@ -168,7 +171,8 @@ module.exports = async function handler(req, res) {
     b = JSON.parse(raw);
     if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Error('body');
   } catch (_) { return res.status(400).json({error:'Send valid reservation details.'}); }
-  if (b.website) return res.status(200).json({ ok: true }); // honeypot: bots fill this in
+  // Never return a success-shaped response when no reservation was saved.
+  if (b.website) return res.status(422).json({ code:'INVALID_RESERVATION_FORM', error:'The reservation form could not be accepted. No reservation was created. Check your details and submit again.' });
 
   // Public: email the visitor the current price list.
   if (b.action === 'priceList') {
@@ -307,9 +311,15 @@ module.exports = async function handler(req, res) {
         name,address,mobile,mobileKey,email,plan,years,method,customMonthly:intended},requesterIdentity(req,process.env));
       const {secret,maxAge,...response} = result;
       res.setHeader('Set-Cookie',sessionCookie(secret,maxAge));
-      // Verification email is requested through the rate-limited access endpoint.
-      // Creation does not establish verified email ownership or send a paid receipt.
-      return res.status(200).json(response);
+      // A confirmation is not a paid receipt or account invitation. Send only on
+      // initial creation; replaying the saved request must not send duplicate mail.
+      let confirmationEmail = 'not_resent';
+      if (!result.duplicate) {
+        try {
+          confirmationEmail = await sendConfirmationEmail({ ...response, name, email, baseUrl:config.origin });
+        } catch (_) { confirmationEmail = 'failed'; }
+      }
+      return res.status(200).json({ ...response, confirmationEmail });
     } catch (err) {
       if (err instanceof PaymentError) return res.status(err.status).json({code:err.code,error:err.message});
       return res.status(503).json({code:'RESERVATION_UNCERTAIN',error:'Could not confirm the reservation. Retry the same saved request; do not pay or start another reservation.'});

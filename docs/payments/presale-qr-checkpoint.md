@@ -1,5 +1,13 @@
 # Presale QR and proof integration — November 2, 2026
 
+## December 5, 2026 — reservation confirmation repair
+
+The empty reference/plot, `undefined years`, `NaN` amount and PayMongo label were reproducible when the endpoint returned only `{ok:true}`. The spam-field branch previously returned that response without creating a reservation. It now returns an explicit 422 rejection, and the hidden field is no longer a text input that browser autofill can mistake for contact information. The UI accepts only complete reservation responses matching the submitted payment method and retains the same manual request for recovery after an incomplete response. Unknown payment methods no longer default to PayMongo.
+
+The manual QR screen explicitly shows the selected plots, GCash/Maya method, first payment and contract total. First-time successful manual reservations now attempt the existing reservation-confirmation email after commit, using saved terms and the configured public origin. Provider failure leaves the reservation and submission cookie intact and displays a verification-link recovery path. Duplicate request recovery does not resend confirmation mail. This email is separate from the account invitation sent after qualifying payment approval; no credit or account grant is created by reservation email delivery.
+
+Validation: 35 Node tests passed across account, GCash activation, presale service and presale HTTP suites. The synthetic Edge browser regression passed: incomplete-success rejection, same-request recovery, GCash/plot/amount display, QR before proof, proof retry/correction and 320/390/768/1365 layouts. Auth, database and email are synthetic in these checks. No live reservation, email or deployment was performed. Deploy the changed source to apply this repair; real sender delivery still needs staging verification.
+
 This follows CP9 and the Vercel routing fix. The user authorized a held-plot → QR → proof → admin-verification flow. Keep the original three-month deadline, credit the ₱5,000-per-plot deposit toward the plan, and retain plot holds when corrected proof is requested.
 
 ## Current availability

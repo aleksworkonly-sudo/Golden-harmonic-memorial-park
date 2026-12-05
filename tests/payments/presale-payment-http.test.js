@@ -4,12 +4,12 @@ const {createRequire}=require('node:module');
 const {presaleFixture}=require('./presale-payment-fixture');
 const {createPresalePaymentService}=require('../../lib/payments/presale-payment');
 
-function presaleEndpoint(f){
+function presaleEndpoint(f, fetchEmail=()=>{throw Error('No external call allowed');}){
   const filename=path.resolve(__dirname,'../../api/presale.js'),actualRequire=createRequire(filename);
   const admin={apps:[{}],firestore:()=>f.db,auth:()=>f.auth};
   const context={module:{exports:{}},require:name=>name==='firebase-admin'?admin:name==='../lib/payments/presale-payment'?
     {createPresalePaymentService:options=>createPresalePaymentService({...options,qrAssets:f.settings.qrAssets,now:f.now})}:actualRequire(name),
-    process:{env:f.settings.env},Buffer,AbortController,setTimeout,clearTimeout,console:{error(){}},fetch:()=>{throw Error('No external call allowed');}};
+    process:{env:f.settings.env},Buffer,AbortController,setTimeout,clearTimeout,console:{error(){}},fetch:fetchEmail};
   vm.runInNewContext(fs.readFileSync(filename,'utf8'),context,{filename});return context.module.exports;
 }
 const body={lots:[{block:'P',lot:1000}],name:'Synthetic Buyer',address:'Synthetic address',mobile:'09123456789',email:'buyer@example.test',
@@ -34,6 +34,36 @@ test('manual reservation rejects invalid origins, malformed bodies and unknown Q
   assert.equal((await call(handler,{body:{...body,method:'maya'}})).code,503);
   assert.equal((await call(handler,{body:{...body,requestId:undefined}})).code,400);
   assert.equal(f.db.count('plots'),0);
+});
+
+test('spam-field rejection cannot masquerade as a saved reservation or send mail',async()=>{
+  const f=presaleFixture();let sends=0;
+  const handler=presaleEndpoint(f,async()=>{sends++;return {ok:true};});
+  const r=await call(handler,{body:{...body,website:'autofilled value'}});
+  assert.equal(r.code,422);assert.equal(r.body.code,'INVALID_RESERVATION_FORM');assert.equal(r.body.ok,undefined);
+  assert.equal(f.db.count('plots'),0);assert.equal(f.db.count('presaleApplications'),0);assert.equal(sends,0);
+});
+
+test('GCash creation confirms saved plots, amount and method by email exactly once on request replay',async()=>{
+  const f=presaleFixture(),sent=[];
+  const handler=presaleEndpoint(f,async(url,options)=>{sent.push({url,body:JSON.parse(options.body)});return {ok:true};});
+  const saved=await call(handler);
+  assert.equal(saved.body.confirmationEmail,'accepted');assert.equal(saved.body.method,'gcash');
+  assert.equal(sent.length,1);assert.equal(sent[0].body.to[0].email,body.email);
+  const html=sent[0].body.htmlContent;
+  assert.ok(html.includes(saved.body.ref));assert.ok(html.includes(saved.body.plots[0].plotCode));
+  assert.match(html,/GCash/);assert.match(html,/3,000/);assert.match(html,/57,000/);
+  assert.match(html,/payment is not yet verified/);assert.doesNotMatch(html,/NaN|undefined|PayMongo/);
+  const again=await call(handler);assert.equal(again.body.ref,saved.body.ref);assert.equal(again.body.confirmationEmail,'not_resent');
+  assert.equal(sent.length,1);assert.equal(f.db.count('bookings'),1);assert.equal(f.db.count('receipts'),0);
+});
+
+test('email provider failure preserves the reservation and scoped payment access',async()=>{
+  const f=presaleFixture(),handler=presaleEndpoint(f,async()=>({ok:false,status:503}));
+  const saved=await call(handler);
+  assert.equal(saved.code,200);assert.equal(saved.body.confirmationEmail,'failed');
+  assert.equal(saved.body.paymentFlow,'manual_qr');assert.match(saved.headers['Set-Cookie'],/^__Host-gh_payment_session=/);
+  assert.equal(f.db.count('bookings'),1);assert.equal(f.db.count('receipts'),0);
 });
 test('lost-response HTTP recovery preserves original terms after products are repriced',async()=>{
   const f=presaleFixture(),handler=presaleEndpoint(f),request={body:{...body,customMonthly:2500}};
