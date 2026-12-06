@@ -178,9 +178,7 @@
               h('a',{className:'pv-secondary',href:'/account-activate.html'},'Continue account setup')),
           h('button', { className:'pv-secondary', onClick:close }, 'Sign out'))
         : h('div', { className:'pv-access-grid' },
-          h('section', { className:'pv-card' }, h('div', { className:'pv-tabs', role:'group', 'aria-label':'Choose how to access your records' },
-            [['reservation','Reservation email link']].map(([value,label]) => h('button', { key:value, type:'button', className:'pv-tab', 'aria-pressed':mode === value,
-              onClick:() => { clear(); setMode(value); } }, label))),
+          h('section', { className:'pv-card' },
             h('h2', null, mode === 'reservation' ? 'Open your reservation' : 'Sign in to your account'),
             h('p', { className:'pv-muted' }, mode === 'reservation' ? 'We’ll send a private link to the email already registered with your reservation.' : 'Use your buyer email and password to view all your connected contracts.'),
             h('form', { onSubmit:submit },

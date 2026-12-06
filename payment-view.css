@@ -15,6 +15,9 @@ p { margin:0 0 18px; }
 .pv-header a { color:#fffdf8; text-decoration:none; min-height:44px; display:flex; flex-direction:column; justify-content:center; }
 .pv-header a:first-child { font-family:Georgia,serif; font-size:23px; line-height:1.2; }
 .pv-header span { font:11px/1.6 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.17em; }
+.pv-header .pv-brand { flex-direction:row; align-items:center; gap:12px; }
+.pv-header .pv-brand img { width:44px; height:44px; object-fit:contain; }
+.pv-header .pv-brand span { display:block; }
 .pv-header .pv-home { font-size:14px; text-decoration:underline; text-align:right; }
 .pv-wrap { width:min(100%,1020px); margin:0 auto; padding:40px 20px 64px; overflow-wrap:anywhere; }
 .pv-narrow { max-width:620px; }
