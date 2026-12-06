@@ -7,7 +7,7 @@ const {createAccessService}=require('../../lib/payments/access');
 const root=path.resolve(__dirname,'../..');
 (async()=>{
   const f=await accountFixture(),invite=await f.issue();
-  let failClaimOnce=true,accountsEnabled=true;
+  let failClaimOnce=true,accountsEnabled=true,adminResent=false;
   const access=createAccessService({db:f.db,auth:f.auth,now:f.now,rateSecret:'test-only-secret-at-least-32-characters'});
   const browserAuth=`(()=>{let user=null;const listeners=[];function emit(){listeners.forEach(f=>f(user));}
     function makeUser(){return {uid:'buyer',email:${JSON.stringify(f.input.email)},getIdToken:async()=> 'buyer',updatePassword:async()=>{}};}
@@ -17,7 +17,7 @@ const root=path.resolve(__dirname,'../..');
       signInWithEmailAndPassword:async()=>{user=makeUser();sessionStorage.setItem('test-logged-in','1');emit();return {user};},
       sendPasswordResetEmail:async()=>{},signOut:async()=>{user=null;sessionStorage.removeItem('test-logged-in');emit();}};
     window.firebase={auth:{Auth:{Persistence:{SESSION:'session'}}}};})();`;
-  const files=new Set(['account-activate.html','account-activate.js','account-auth.js','account.css','payment-view.css','payment-view.js','payment-submit.js','payment-gateway.js','payment-communications.js','payment-lifecycle.js','payment-operations.css','favicon-32.png']);
+  const files=new Set(['account-activate.html','account-activate.js','account-admin.js','account-auth.js','account.css','payment-view.css','payment-view.js','payment-submit.js','payment-gateway.js','payment-communications.js','payment-lifecycle.js','payment-operations.css','favicon-32.png']);
   const server=http.createServer(async(req,res)=>{
     const file=new URL(req.url,'http://localhost').pathname.slice(1);
     if(file.startsWith('api/')){
@@ -32,6 +32,9 @@ const root=path.resolve(__dirname,'../..');
             result=await f.claims.complete(token,b.inviteId,b.termsAccepted);
           }
           else if(b.action==='request_setup'){await f.invitations.issue(b.source,{expectedEmail:b.email});result={message:'If eligible, a setup email will be sent.'};}
+          else if(b.action==='admin_status')result={email:f.input.email,contactVersion:0,canConfirmContact:false,access:'not_linked',invitation:'invited',
+            delivery:adminResent?'accepted':'failed',deliveryAttempts:1,deliveryHelp:adminResent?'The email provider accepted the setup email.':'Add the website domain to Firebase Authentication authorized domains, then resend.'};
+          else if(b.action==='admin_resend'){adminResent=true;result={inviteId:invite.inviteId};}
           else throw Error('Unexpected account action');
         }else if(file==='api/payment-access'){
           if(b.action==='account_list')result={accounts:await access.accountList({idToken:token})};
@@ -48,7 +51,7 @@ const root=path.resolve(__dirname,'../..');
     }
     if(file==='__firebase.js'){res.setHeader('Content-Type','application/javascript');return res.end(browserAuth);}
     if(['__react.js','__react-dom.js'].includes(file)){const name=file==='__react.js'?'react':'react-dom';res.setHeader('Content-Type','application/javascript');return res.end(fs.readFileSync(path.join(root,'node_modules/.review-qa/node_modules',name,'umd',name+'.production.min.js')));}
-    if(file==='my-payments' || file==='account-activate.html'){
+    if(file==='my-payments' || file==='account-activate.html' || file==='account-admin.html'){
       let html=fs.readFileSync(path.join(root,file==='my-payments'?'my-payments.html':file),'utf8')
         .replace(/<script\b[^>]*src="https:[^"]*"[^>]*><\/script>/g,'')
         .replace(/<script src="\/(firebase-config|payment-ocr).js" defer><\/script>/g,'')
@@ -87,10 +90,23 @@ const root=path.resolve(__dirname,'../..');
     await page.getByRole('link',{name:'Open My Account'}).click();await page.getByRole('button',{name:new RegExp('Reservation '+f.source.id)}).click();
     await page.getByRole('heading',{name:'Recorded payment history'}).waitFor();assert.match(await page.locator('.pv-stats').innerText(),/19,000/);
     await page.getByRole('button',{name:'Pay remaining balance / submit proof',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Close payment history',exact:true}).click();
+    await page.getByLabel('Account email',{exact:true}).fill(f.input.email);
+    await page.getByLabel('Password',{exact:true}).fill('Synthetic-pass-123');
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.getByRole('button',{name:new RegExp('Reservation '+f.source.id)}).click();
+    await page.getByRole('heading',{name:'Recorded payment history'}).waitFor();
     await page.goto(`${origin}/account-activate.html?new=1`);
     await page.getByLabel('Reservation or customer reference').fill(f.source.id);await page.getByLabel('Registered buyer email').fill(f.input.email);
     await page.getByRole('button',{name:'Send setup link'}).click();await page.getByText('If eligible, a setup email will be sent.').waitFor();
     accountsEnabled=false;await page.reload();await page.getByText('Account setup is not enabled yet.',{exact:false}).waitFor();
-    assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,screenshot,checks:'wrong email, verification, password, interrupted claim recovery, existing-password resume, presale history, future payment access, resend, disabled flag, 320/390/768/1365 layouts'}));
+    await page.goto(`${origin}/account-admin.html`);await page.getByLabel('Record reference',{exact:true}).fill(f.source.id);
+    await page.getByRole('button',{name:'Check account status'}).click();
+    await page.getByText('Add the website domain to Firebase Authentication authorized domains, then resend.').waitFor();
+    const adminScreenshot=path.join(os.tmpdir(),'gh-account-delivery-status.png');await page.screenshot({path:adminScreenshot,fullPage:true});
+    for(const width of [320,390,768,1365]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.getByRole('button',{name:'Resend setup email'}).click();
+    await page.getByText('The email provider accepted the setup email.',{exact:true}).waitFor();
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,screenshot,adminScreenshot,checks:'wrong email, verification, password, interrupted claim recovery, existing-password resume, presale history, future payment access, resend, disabled flag, admin delivery guidance, 320/390/768/1365 layouts'}));
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

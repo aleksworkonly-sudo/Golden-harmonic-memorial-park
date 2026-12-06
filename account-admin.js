@@ -6,6 +6,7 @@
     finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);}}
   async function refresh(){const r=await AccountAuth.api('admin_status',{source},true);el('support-details').hidden=false;
     el('support-summary').textContent=`Access: ${r.access.replaceAll('_',' ')}. Invitation: ${r.invitation.replaceAll('_',' ')}. Email: ${r.delivery.replaceAll('_',' ')}.`;
+    el('support-delivery').textContent=(r.deliveryHelp || '')+(r.deliveryAttempts>=5?' The five-attempt limit has been reached. Resolve the configuration issue; a new invitation can be issued after this invitation expires.':'');
     contactVersion=r.contactVersion;el('contact-form').hidden=!r.canConfirmContact;el('contact-email').value=r.email;}
   el('support-form').addEventListener('submit',e=>{e.preventDefault();run(async()=>{source={kind:el('support-kind').value,id:el('support-id').value.trim()};if(source.kind==='presale')source.id=source.id.toUpperCase();await refresh();});});
   el('support-resend').addEventListener('click',()=>run(async()=>{await AccountAuth.api('admin_resend',{source},true);el('support-status').textContent='Setup email requested. Review its delivery status below.';await refresh();}));

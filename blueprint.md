@@ -6,6 +6,8 @@ Updated: November 26, 2026 (Asia/Manila)
 
 Status: Local implementation and synthetic verification complete. Actual Firebase/Auth/rules and hosting release gates remain open; see [checkpoints](docs/accounts/checkpoints.md) and [release runbook](docs/accounts/release.md).
 
+December 6 continuation: approval now attempts one bounded account invitation send for its exact receipt after financial commit. Delivery diagnostics and account-mode handoff were repaired; see the latest checkpoint before resuming. The worker remains the retry/public-resend path.
+
 Implementation baseline: clean checkout at `efe6311`; earlier planning used `670038c`. Preserve subsequent work on continuation.
 
 This document is the durable plan for customer accounts covering presale and future payments. It supersedes the previous registration proposal in this file, including its direct browser email-matching linkage and example root security rules. Do not deploy those earlier examples. Existing financial requirements remain in [payment-feature-blueprint.md](payment-feature-blueprint.md).
