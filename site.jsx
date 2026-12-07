@@ -1158,6 +1158,8 @@ function Hero({ onOpenPortal }) {
 
 /* ---------- Top-section slideshow: vicinity map, site development plan and lot layout ---------- */
 const PARK_SLIDES = [
+  { id: 'aerial', src: '/slides/aerial-park-plan.jpg', fit: 'contain', title: 'See the park', sub: 'The gardens, mausoleums, rotunda and administration building',
+    alt: 'Aerial view of Golden Harmonic Memorial Park showing the entrance and parking, administration building, botanical gardens, garden and valor plots, family vaults, rotunda, lawn plots and the mausoleums along both roads.' },
   { id: 'map', src: '/vicinity-map.jpg', fit: 'cover', title: 'Find us along the Taytay–El Nido National Highway', sub: 'So. Igang, Brgy. Poblacion, Taytay, Palawan',
     alt: 'Vicinity map of Golden Harmonic Memorial Park, So. Igang, Brgy. Poblacion, Taytay, Palawan. The park is outlined in orange beside the Taytay–El Nido National Highway.' },
   { id: 'layout', src: '/slides/site-plan-lot-layout.jpg', fit: 'contain', title: 'Lot layout', sub: 'The blocks, the mausoleum lots and the administration building',
