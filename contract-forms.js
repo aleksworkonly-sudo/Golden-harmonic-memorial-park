@@ -16,6 +16,7 @@
     '.kv{margin:4px 0 4px 36px}.kv div{margin:2px 0}ul,ol{margin:3px 0 3px 22px;padding-left:12px}li{margin:2px 0}' +
     '.sig{display:flex;gap:30px;margin-top:14px}.sig>div{flex:1}.ln{border-bottom:1px solid #000;height:22px}.pb{page-break-before:always}' +
     'table.g{width:100%;border-collapse:collapse;margin:8px 0}table.g td,table.g th{border:1px solid #000;padding:6px;text-align:left;height:26px}.foot{margin-top:18px;font-size:10px;color:#444}' +
+    '.lh{text-align:center;margin-bottom:6px}.lh .bar{height:6px;background:#2f5d4c;box-shadow:0 3px 0 #c9a24b;margin:0 0 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.lh img{width:62px;height:62px;display:block;margin:0 auto 6px}.endline{margin-top:16px;padding-top:6px;border-top:2px solid #c9a24b;text-align:center;font-size:10px;color:#555;letter-spacing:.04em}' +
     '.keep{page-break-inside:avoid}.sl{display:flex;align-items:flex-end;gap:6px;height:30px}.sl i{flex:1;border-bottom:1px solid #000;height:1px}';
   function ordinal(n) { n = parseInt(n, 10); if (!n) return ''; var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function parties(d, kind) {
@@ -85,14 +86,19 @@
   }
   function html(d) {
     var title = d.plan === 'cash' ? 'Spot Cash Contract' : 'Payment Agreement';
-    return '<!doctype html><html><head><meta charset="utf-8"><title>' + e(title + ' ' + (d.ref || '')) + '</title><style>' + CSS + '</style></head><body>' + (d.plan === 'cash' ? cash(d) : installment(d)) + '</body></html>';
+    return '<!doctype html><html><head><meta charset="utf-8"><title>' + e(title + ' ' + (d.ref || '')) + '</title><style>' + CSS + '</style></head><body><div class="deco lh"><div class="bar"></div><img src="/logo-192.png" alt="Golden Harmonic Memorial Park"></div>' + (d.plan === 'cash' ? cash(d) : installment(d)) + '<div class="deco endline">Golden Harmonic Memorial Park &middot; Taytay, Palawan</div></body></html>';
   }
   function print(d) {
     var f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
     document.body.appendChild(f);
     var doc = f.contentWindow.document; doc.open(); doc.write(html(d)); doc.close();
-    setTimeout(function () { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { f.remove(); }, 60000); }, 300);
+    var go = function () { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { f.remove(); }, 60000); };
+    var imgs = [].slice.call(doc.images || []).filter(function (im) { return !im.complete; });
+    if (!imgs.length) { setTimeout(go, 300); return; }
+    var left = imgs.length, done = false, fin = function () { if (done) return; done = true; setTimeout(go, 100); };
+    imgs.forEach(function (im) { im.onload = im.onerror = function () { if (--left <= 0) fin(); }; });
+    setTimeout(fin, 2500);
   }
   window.GHContract = { html: html, print: print, ordinal: ordinal };
 })();
