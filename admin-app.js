@@ -4033,7 +4033,7 @@ function ContractFiller({ app, actor, onClose, onToast }) {
         body: JSON.stringify({ kind: 'contractCopy', idToken, ref: app.ref, html: window.GHContract.html(buildD()) }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Could not send the email.');
-      onToast('Contract copy emailed to ' + j.to);
+      onToast('PDF copy of the contract emailed to ' + j.to);
     } catch (err) { onToast('The contract was not emailed: ' + (err && err.message || 'error')); }
     setSending(false);
   };
@@ -4061,7 +4061,7 @@ function ContractFiller({ app, actor, onClose, onToast }) {
       ce('div', { style: { display: 'flex', gap: 8 } }, field('Witness 1', 'witness1', '', '50%'), field('Witness 2', 'witness2', '', '50%')),
       ce('div', { style: { marginTop: 14, display: 'flex', gap: 8, justifyContent: 'flex-end' } },
         ce('button', { className: 'btn btn-outline', onClick: onClose }, 'Cancel'),
-        ce('button', { className: 'btn btn-outline', disabled: sending || !app.email, title: app.email ? 'Send a copy to ' + app.email : 'No email on this reservation', onClick: emailCopy }, sending ? 'Sending…' : '✉ Email copy to buyer'),
+        ce('button', { className: 'btn btn-outline', disabled: sending || !app.email, title: app.email ? 'Send a PDF copy to ' + app.email : 'No email on this reservation', onClick: emailCopy }, sending ? 'Sending…' : '✉ Email copy to buyer'),
         ce('button', { className: 'btn btn-primary', onClick: go }, '🖨 Print contract'))));
 }
 function PresaleApplications({
