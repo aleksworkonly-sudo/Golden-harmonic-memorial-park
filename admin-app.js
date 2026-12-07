@@ -4011,14 +4011,34 @@ function ContractFiller({ app, actor, onClose, onToast }) {
   const set = k => ev => setF(o => ({ ...o, [k]: ev.target.value }));
   const field = (label, k, ph, w) => ce('label', { key: k, style: { display: 'block', fontSize: 12, fontWeight: 600, margin: '8px 0 0', width: w || '100%' } }, label,
     ce('input', { value: f[k], onChange: set(k), placeholder: ph || '', style: { display: 'block', width: '100%', boxSizing: 'border-box', padding: '7px 8px', border: '1px solid #ccc', borderRadius: 6, fontSize: 14, marginTop: 3 } }));
-  const go = async () => {
+  const buildD = () => {
     const nn = v => Number(String(v == null ? '' : v).replace(/[^0-9.]/g, '')) || 0;
-    const d = {
+    return {
       plan: isCash ? 'cash' : 'installment', ref: app.ref, buyer: f.buyer, address: f.address, place: f.place, day: f.day, month: f.month, year: f.year,
       sellerOffice: f.sellerOffice, officerName: f.officerName, officerTitle: f.officerTitle, witness1: f.witness1, witness2: f.witness2, area: f.area, crypts: f.crypts,
       plots: plots.map(p => ({ type: PRESALE_TYPE_LABEL[p.typeId] || p.typeId, location: p.plotCode || [p.blockId, p.lotNo].filter(Boolean).join('-') })),
       total: nn(f.total), down: nn(f.down), monthly: nn(f.monthly), months: f.months, dueDay: f.dueDay
     };
+  };
+  const [sending, setSending] = React.useState(false);
+  const emailCopy = async () => {
+    if (sending) return;
+    if (!app.email) { onToast('This buyer has no email address on the reservation.'); return; }
+    setSending(true);
+    try {
+      const user = window.auth && window.auth.currentUser;
+      if (!user) throw new Error('Please log in again.');
+      const idToken = await user.getIdToken();
+      const r = await fetch('/api/send-ar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'contractCopy', idToken, ref: app.ref, html: window.GHContract.html(buildD()) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Could not send the email.');
+      onToast('Contract copy emailed to ' + j.to);
+    } catch (err) { onToast('The contract was not emailed: ' + (err && err.message || 'error')); }
+    setSending(false);
+  };
+  const go = async () => {
+    const d = buildD();
     ls.set('place', f.place); ls.set('office', f.sellerOffice); ls.set('officer', f.officerName); ls.set('title', f.officerTitle);
     try { window.GHContract.print(d); } catch (err) { onToast('Could not open the print window: ' + (err && err.message || 'error')); return; }
     try {
@@ -4041,6 +4061,7 @@ function ContractFiller({ app, actor, onClose, onToast }) {
       ce('div', { style: { display: 'flex', gap: 8 } }, field('Witness 1', 'witness1', '', '50%'), field('Witness 2', 'witness2', '', '50%')),
       ce('div', { style: { marginTop: 14, display: 'flex', gap: 8, justifyContent: 'flex-end' } },
         ce('button', { className: 'btn btn-outline', onClick: onClose }, 'Cancel'),
+        ce('button', { className: 'btn btn-outline', disabled: sending || !app.email, title: app.email ? 'Send a copy to ' + app.email : 'No email on this reservation', onClick: emailCopy }, sending ? 'Sending…' : '✉ Email copy to buyer'),
         ce('button', { className: 'btn btn-primary', onClick: go }, '🖨 Print contract'))));
 }
 function PresaleApplications({
