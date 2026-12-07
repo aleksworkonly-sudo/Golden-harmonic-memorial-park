@@ -186,8 +186,7 @@
               h(Field, { id:'payment-email', label:mode === 'reservation' ? 'Registered email address' : 'Account email', type:'email', value:email, required:true, maxLength:254, autoComplete:'email', onChange:(e) => setEmail(e.target.value) }),
               mode === 'account' && h(Field, { id:'payment-password', label:'Password', type:'password', value:password, required:true, autoComplete:'current-password', onChange:(e) => setPassword(e.target.value) }),
               h('button', { className:'pv-primary pv-block', type:'submit', disabled:busy }, busy ? 'Please wait…' : mode === 'reservation' ? 'Send verification link' : 'Sign in')),
-            mode==='account' && h('button',{type:'button',className:'pv-secondary pv-block',disabled:busy,onClick:()=>run(()=>window.AccountAuth.reset(typedValues(document).mail),setMessage)},'Forgot password'),
-            h('a',{className:'pv-secondary pv-block',href:'/account-activate.html?new=1'},'Activate account / resend setup link')),
+            mode==='account' && h('button',{type:'button',className:'pv-secondary pv-block',disabled:busy,onClick:()=>run(()=>window.AccountAuth.reset(typedValues(document).mail),setMessage)},'Forgot password')),
           h('aside', { className:'pv-card' }, h('h2', null, mode === 'reservation' ? 'A simple, private check' : 'Your account stays yours'),
             h('ol', { className:'pv-steps' }, h('li', null, 'Verify your access with your registered email or account login.'), h('li', null, 'Review your recorded payments and balance.'), h('li', null, 'Contact the office if a payment or date needs checking.')),
             h('p', { className:'pv-muted' }, 'Using a different email? Ask the office to update your contact details after checking your identity.'))));
