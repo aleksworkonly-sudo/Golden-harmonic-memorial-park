@@ -1158,7 +1158,7 @@ function Hero({ onOpenPortal }) {
 
 /* ---------- Top-section slideshow: vicinity map, site development plan and lot layout ---------- */
 const PARK_SLIDES = [
-  { id: 'aerial', src: '/slides/aerial-park-plan.jpg', fit: 'cover', title: 'See the park', sub: 'The gardens, rotunda and administration building. Tap to see the whole park',
+  { id: 'aerial', src: '/slides/aerial-park-plan.jpg', fit: 'blur', title: 'See the park', sub: 'The gardens, mausoleums, rotunda and administration building',
     alt: 'Aerial view of Golden Harmonic Memorial Park showing the entrance and parking, administration building, botanical gardens, garden and valor plots, family vaults, rotunda, lawn plots and the mausoleums along both roads.' },
   { id: 'map', src: '/vicinity-map.jpg', fit: 'cover', title: 'Find us along the Taytay–El Nido National Highway', sub: 'So. Igang, Brgy. Poblacion, Taytay, Palawan',
     alt: 'Vicinity map of Golden Harmonic Memorial Park, So. Igang, Brgy. Poblacion, Taytay, Palawan. The park is outlined in orange beside the Taytay–El Nido National Highway.' },
@@ -1225,8 +1225,13 @@ function VicinityMap() {
           <span style={{ position: 'relative', display: 'block', width: '100%', height: 0, paddingBottom: '128%', borderRadius: 14, overflow: 'hidden',
             border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.15)', background: '#fff' }}>
             {PARK_SLIDES.map((sl, k) => (
-              <img key={sl.id} src={sl.src} alt={sl.alt} aria-hidden={idx !== k} loading={k === 0 ? 'eager' : 'lazy'}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: sl.fit, opacity: idx === k ? 1 : 0, transform: idx === k ? 'scale(1)' : 'scale(1.06)', transition: fade, animation: idx === k ? 'ghSettle 9s ease-out both' : 'none' }} />))}
+              <React.Fragment key={sl.id}>
+                {sl.fit === 'blur' && (
+                  <img src={sl.src} alt="" aria-hidden="true" loading={k === 0 ? 'eager' : 'lazy'}
+                    style={{ position: 'absolute', inset: -24, width: 'calc(100% + 48px)', height: 'calc(100% + 48px)', objectFit: 'cover', filter: 'blur(18px) brightness(0.6) saturate(1.15)', opacity: idx === k ? 1 : 0, transition: fade }} />)}
+                <img src={sl.src} alt={sl.alt} aria-hidden={idx !== k} loading={k === 0 ? 'eager' : 'lazy'}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: sl.fit === 'blur' ? 'contain' : sl.fit, opacity: idx === k ? 1 : 0, transform: idx === k ? 'scale(1)' : 'scale(1.06)', transition: fade, animation: idx === k ? 'ghSettle 9s ease-out both' : 'none' }} />
+              </React.Fragment>))}
           </span>
         </button>
         {arrow('l', false)}{arrow('r', false)}
