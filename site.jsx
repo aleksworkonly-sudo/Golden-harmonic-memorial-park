@@ -1218,11 +1218,11 @@ function VicinityMap() {
     </div>);
   const cur = PARK_SLIDES[idx];
   return (
-    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 'max(280px, min(100%, 540px, calc((100vh - 300px) / 1.28)))', justifySelf: 'center', marginInline: 'auto' }}>
+    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: cur.fit === 'blur' ? 'min(100%, 820px)' : 'max(280px, min(100%, 540px, calc((100vh - 300px) / 1.28)))', transition: 'width .5s ease', justifySelf: 'center', marginInline: 'auto' }}>
       <div style={{ position: 'relative', width: '100%' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} {...swipe}>
         <button type="button" onClick={() => setOpen(true)} aria-label={'Open this picture larger: ' + cur.title}
           style={{ display: 'block', padding: 0, border: 0, background: 'none', cursor: 'zoom-in', width: '100%', lineHeight: 0 }}>
-          <span style={{ position: 'relative', display: 'block', width: '100%', height: 0, paddingBottom: '128%', borderRadius: 14, overflow: 'hidden',
+          <span style={{ position: 'relative', display: 'block', width: '100%', height: 0, paddingBottom: cur.fit === 'blur' ? '56.3%' : '128%', transition: 'padding-bottom .5s ease', borderRadius: 14, overflow: 'hidden',
             border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.15)', background: '#fff' }}>
             {PARK_SLIDES.map((sl, k) => (
               <React.Fragment key={sl.id}>
