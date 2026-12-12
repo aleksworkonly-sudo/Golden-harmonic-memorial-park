@@ -150,6 +150,14 @@ function verifyTotpCode(base32Secret, code) {
     return false;
   }
 }
+const LOGIN_LOCK_KEY = 'ghLoginFails';
+function readLoginFails() {
+  try { return JSON.parse(localStorage.getItem(LOGIN_LOCK_KEY)) || { n: 0, until: 0 }; }
+  catch (e) { return { n: 0, until: 0 }; }
+}
+function writeLoginFails(v) {
+  try { localStorage.setItem(LOGIN_LOCK_KEY, JSON.stringify(v)); } catch (e) {}
+}
 function Login({
   onLogin
 }) {
@@ -167,10 +175,16 @@ function Login({
   const [totpBusy, setTotpBusy] = useState(false);
   const submit = async e => {
     e.preventDefault();
+    const lock = readLoginFails();
+    if (Date.now() < lock.until) {
+      setErr(`Too many wrong attempts. Try again in ${Math.ceil((lock.until - Date.now()) / 1000)} seconds.`);
+      return;
+    }
     setBusy(true);
     setErr('');
     try {
       const cred = await window.auth.signInWithEmailAndPassword(email, pass);
+      writeLoginFails({ n: 0, until: 0 });
       const udoc = await window.db.collection('users').doc(cred.user.uid).get();
       const data = udoc.exists ? udoc.data() : null;
       if (data && data.totpEnabled && data.totpSecret) {
@@ -180,6 +194,11 @@ function Login({
         onLogin(cred.user);
       }
     } catch (ex) {
+      if (ex.code !== 'auth/network-request-failed') {
+        const n = readLoginFails().n + 1;
+        const wait = n >= 5 ? Math.min(15 * 60 * 1000, 30000 * Math.pow(2, n - 5)) : 0;
+        writeLoginFails({ n, until: Date.now() + wait });
+      }
       console.error('[GH login]', ex.code, ex.message, ex);
       const map = {
         'auth/invalid-email': 'That email address looks malformed.',
