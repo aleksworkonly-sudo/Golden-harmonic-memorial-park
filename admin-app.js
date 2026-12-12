@@ -196,7 +196,7 @@ function Login({
     } catch (ex) {
       if (ex.code !== 'auth/network-request-failed') {
         const n = readLoginFails().n + 1;
-        const wait = n >= 5 ? Math.min(15 * 60 * 1000, 30000 * Math.pow(2, n - 5)) : 0;
+        const wait = n >= 3 ? Math.min(15 * 60 * 1000, 30000 * Math.pow(2, n - 3)) : 0;
         writeLoginFails({ n, until: Date.now() + wait });
       }
       console.error('[GH login]', ex.code, ex.message, ex);
