@@ -28,6 +28,8 @@
   }
 
   function Summary({ data, mode, busy, refresh, loadMore, close, chooseAccount, onAccessLost }) {
+    // Sign-up (presale) accounts can view their records; payment proofs and online payments still use the email link.
+    const viewOnly = mode === 'account' && data.kind === 'presale';
     return h(React.Fragment, null,
       h('div', { className:'pv-actions' }, h('button', { className:'pv-secondary', onClick:close }, 'Close payment history'),
         chooseAccount && h('button', { className:'pv-secondary', onClick:chooseAccount, disabled:busy }, 'Choose another account'),
@@ -49,9 +51,9 @@
         h('dl', { className:'pv-dates' }, h('div', null, h('dt', null, data.planLabel === 'Spot cash' ? 'Spot-cash balance deadline' : 'Deposit deadline'), h('dd', null, date(data.deadlineDate))),
           h('div', null, h('dt', null, 'Next installment due'), h('dd', null, data.planLabel === 'Spot cash' ? 'Not applicable' : date(data.nextDueDate))))),
       data.pendingCount > 0 && h('p', { className:'pv-notice' }, `${data.pendingCount} earlier payment submission${data.pendingCount === 1 ? '' : 's'} awaiting review. New online proofs are listed separately below. Pending amounts do not reduce your balance.`),
-      window.PaymentCommunications && h(window.PaymentCommunications,{key:`communications:${mode}:${data.id}`,mode,customerId:data.id,entries:data.canonical?data.entries:[],onAccessLost}),
-      window.PaymentGateway && h(window.PaymentGateway, { key:`gateway:${mode}:${data.id}`, mode, customerId:data.id, onAccessLost }),
-      window.PaymentSubmission && h(window.PaymentSubmission, { key:`${mode}:${data.id}`, mode, customerId:data.id, plots:data.plots, onAccessLost }),
+      !viewOnly && window.PaymentCommunications && h(window.PaymentCommunications,{key:`communications:${mode}:${data.id}`,mode,customerId:data.id,entries:data.canonical?data.entries:[],onAccessLost}),
+      !viewOnly && window.PaymentGateway && h(window.PaymentGateway, { key:`gateway:${mode}:${data.id}`, mode, customerId:data.id, onAccessLost }),
+      !viewOnly && window.PaymentSubmission && h(window.PaymentSubmission, { key:`${mode}:${data.id}`, mode, customerId:data.id, plots:data.plots, onAccessLost }),
       h('section', { className:'pv-card' }, h('h2', null, 'Recorded payment history'),
         !data.entries.length ? h('p', { className:'pv-muted' }, 'No itemized payments are recorded yet. Contact the office if you have already paid.') :
           h('div', { className:'pv-table-wrap', role:'region', 'aria-label':'Payment history table', tabIndex:0 },
@@ -64,9 +66,85 @@
       h('p', { className:'pv-muted' }, 'This page shows your records. Contact the office for payment assistance or corrections.'));
   }
 
+  function SignUp({ onReady, onLogin }) {
+    const [step,setStep] = useState('form');
+    const [fields,setFields] = useState({ email:'', reference:'', password:'', confirm:'' });
+    const [error,setError] = useState('');
+    const [info,setInfo] = useState('');
+    const [busy,setBusy] = useState(false);
+    const set = (key) => (event) => setFields((current) => ({ ...current, [key]:event.target.value }));
+    const fail = (text) => { setInfo(''); setError(text); };
+
+    async function create(event) {
+      event.preventDefault();
+      setError(''); setInfo('');
+      const email = fields.email.trim().toLowerCase();
+      const reference = fields.reference.trim().toUpperCase().replace(/\s+/g, '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Please type a full email address, like juan@example.com.');
+      if (!/^PS-\d{3,6}$/.test(reference)) return fail('Please type your reservation code. It starts with PS- and is in your reservation email.');
+      if (fields.password.length < 8) return fail('The password needs at least 8 characters.');
+      if (fields.password !== fields.confirm) return fail('The two passwords are not the same. Please type them again.');
+      if (!window.auth) return fail('Sign-in could not load. Reload the page or contact the office.');
+      setBusy(true);
+      try {
+        await api('signup', { reference, email, password:fields.password });
+        await window.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+        const login = await window.auth.signInWithEmailAndPassword(email, fields.password);
+        try { await login.user.sendEmailVerification(); }
+        catch (_) { setInfo('We could not send the email just now. Tap “Send the email again”.'); }
+        setFields((current) => ({ ...current, password:'', confirm:'' }));
+        setStep('verify');
+      } catch (ex) {
+        fail(ex.code && !String(ex.code).startsWith('auth/') ? ex.message : 'We could not finish sign-up. Please try again, or contact the office.');
+      } finally { setBusy(false); }
+    }
+
+    async function confirmed() {
+      setError(''); setInfo(''); setBusy(true);
+      try {
+        const user = window.auth.currentUser;
+        if (!user) throw new Error('signed out');
+        await user.reload();
+        if (!user.emailVerified) { fail('We have not seen your confirmation yet. Open the email we sent, tap the link, then try again.'); return; }
+        await user.getIdToken(true);
+        onReady();
+      } catch (_) { fail('Please sign in again to continue.'); }
+      finally { setBusy(false); }
+    }
+
+    async function resend() {
+      setError(''); setInfo('');
+      try { await window.auth.currentUser.sendEmailVerification(); setInfo('Sent again. Please check your inbox and spam folder.'); }
+      catch (_) { fail('Please wait a few minutes before asking for another email.'); }
+    }
+
+    if (step === 'verify') {
+      return h('section', { className:'pv-card' }, h('h2', null, 'Check your email'),
+        h('p', null, 'We sent a message to ', h('strong', null, fields.email.trim().toLowerCase()), '. Open it and tap the link to confirm this is your email.'),
+        h('p', { className:'pv-muted' }, 'Cannot find it? Look in your Spam or Junk folder.'),
+        info && h('p', { role:'status', className:'pv-notice' }, info),
+        error && h('p', { role:'alert', className:'pv-notice pv-error' }, error),
+        h('button', { className:'pv-primary pv-block', type:'button', disabled:busy, onClick:confirmed }, busy ? 'Please wait…' : 'I tapped the link in the email'),
+        h('button', { className:'pv-secondary pv-block', type:'button', style:{ marginTop:10 }, disabled:busy, onClick:resend }, 'Send the email again'));
+    }
+
+    return h('section', { className:'pv-card' }, h('h2', null, 'Create your account'),
+      h('p', { className:'pv-muted' }, 'Use the same email you gave when you reserved. We will send a message to confirm it.'),
+      h('form', { onSubmit:create, noValidate:true },
+        h(Field, { id:'signup-email', label:'Email address', type:'email', value:fields.email, required:true, maxLength:254, autoComplete:'email', onChange:set('email') }),
+        h(Field, { id:'signup-reference', label:'Your reservation code', hint:'Find this in your reservation email, for example PS-0004.', value:fields.reference, required:true, maxLength:32, autoComplete:'off', autoCapitalize:'characters', onChange:set('reference') }),
+        h(Field, { id:'signup-password', label:'Choose a password', hint:'At least 8 characters.', type:'password', value:fields.password, required:true, maxLength:128, autoComplete:'new-password', onChange:set('password') }),
+        h(Field, { id:'signup-confirm', label:'Type the password again', type:'password', value:fields.confirm, required:true, maxLength:128, autoComplete:'new-password', onChange:set('confirm') }),
+        error && h('p', { role:'alert', className:'pv-notice pv-error' }, error),
+        h('button', { className:'pv-primary pv-block', type:'submit', disabled:busy }, busy ? 'Please wait…' : 'Create account')),
+      h('button', { className:'pv-secondary pv-block', type:'button', style:{ marginTop:10 }, onClick:onLogin }, 'I already have an account'));
+  }
+
   function App() {
     const query = new URLSearchParams(location.search);
-    const [mode,setMode] = useState(query.get('mode') === 'account' ? 'account' : 'reservation');
+    const [mode,setMode] = useState(['account','signup'].includes(query.get('mode')) ? 'account' : 'reservation');
+    // Sign-up is not linked from anywhere: it opens only from /my-payments?mode=signup.
+    const [view,setView] = useState(query.get('mode') === 'signup' ? 'signup' : null);
     const [enabled,setEnabled] = useState(null);
     const [reference,setReference] = useState((query.get('ref') || '').slice(0,32));
     const [email,setEmail] = useState('');
@@ -142,6 +220,15 @@
       run(async () => { if (wasAccount) await window.auth?.signOut(); else await api('logout'); }, () => setMessage('Payment history closed.'));
     };
 
+    const finishSignup = () => {
+      accountUid.current = window.auth.currentUser?.uid || null;
+      setView(null);
+      run(() => api('account_list', {}, true), (result) => {
+        setAccounts(result.accounts);
+        if (result.accounts.length === 1) load(result.accounts[0].id);
+      });
+    };
+
     return h('main', { id:'payment-main', className:'pv-wrap' },
       h('div', { className:'pv-intro' }, h('p', { className:'pv-eyebrow' }, 'Golden Harmonic · Customer care'),
         h('h1', null, 'Your payments, clearly recorded.'), h('p', { className:'pv-muted' }, 'View your plot account, recorded payments and the dates confirmed by our office.')),
@@ -158,6 +245,7 @@
           accounts.length ? accounts.map((account) => h('button', { key:account.id, className:'pv-secondary pv-account', disabled:busy, onClick:() => load(account.id) }, account.label, h('span', null, 'View history →')))
             : h('p', null, 'No plot account is linked to this login. Please contact the office; accounts are not linked automatically by email.'),
           h('button', { className:'pv-secondary', onClick:close }, 'Sign out'))
+        : view === 'signup' ? h(SignUp, { onReady:finishSignup, onLogin:() => { setView(null); setMode('account'); } })
         : h('div', { className:'pv-access-grid' },
           h('section', { className:'pv-card' }, h('div', { className:'pv-tabs', role:'group', 'aria-label':'Choose how to access your records' },
             [['reservation','Reservation email link'],['account','Account login']].map(([value,label]) => h('button', { key:value, type:'button', className:'pv-tab', 'aria-pressed':mode === value,
