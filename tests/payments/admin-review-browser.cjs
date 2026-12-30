@@ -128,6 +128,10 @@ window.__setRole=role=>{window.__role=role;window.__roleListeners.forEach(cb=>cb
     await page.getByRole('button',{name:'Review decision'}).click();
     await page.getByRole('button',{name:'Confirm decision'}).click();
     await page.getByRole('status').filter({hasText:'Saved: resubmit requested'}).waitFor();
+    // On a phone the closed drawer is hidden from keyboard and screen reader navigation.
+    const openMenu=page.getByRole('button',{name:'Open menu',exact:true});
+    await openMenu.click();
+    await page.getByRole('button',{name:'Close menu',exact:true}).waitFor();
     await count.filter({hasText:/^1$/}).waitFor();
     assert.equal((await f.core.list(f.account)).cases[0].status,'resubmit_requested');
     assert.equal(f.db.count('receipts'),1);
@@ -143,6 +147,9 @@ window.__setRole=role=>{window.__role=role;window.__roleListeners.forEach(cb=>cb
     await page.unroute('**/api/payment-review',failCount);
     await page.evaluate(()=>window.dispatchEvent(new Event('payment-count-refresh')));
     await count.filter({hasText:/^1$/}).waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.sidebar').waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement.matches('.menu-btn'));
     await page.getByText('Earlier customer payment references',{exact:true}).click();
     await page.getByText(/No earlier customer-portal references are pending/).waitFor();
     await page.setViewportSize({width:1440,height:1000});

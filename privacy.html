@@ -22,7 +22,14 @@
   .brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink); }
   .brand img { width:40px; height:40px; object-fit:contain; }
   .brand span { font-family:'Newsreader',Georgia,serif; font-size:20px; }
-  .back { font-size:14px; font-weight:500; text-decoration:none; }
+  .back { display:flex; align-items:center; min-height:44px; font-size:14px; font-weight:500; text-decoration:none; }
+  @media (max-width:460px) {
+    header .bar { padding:12px 14px; gap:8px; }
+    header .brand { gap:8px; min-height:44px; }
+    header .brand span { font-size:18px; line-height:1.15; }
+    header .brand img { width:34px; height:34px; }
+    header .back { font-size:14px; text-align:right; }
+  }
   .back:hover { text-decoration:underline; }
   .layout { max-width:1040px; margin:0 auto; padding:48px 24px 80px; display:grid; grid-template-columns:230px minmax(0,1fr); gap:56px; }
   nav.toc { position:sticky; top:24px; align-self:start; font-size:14px; }
@@ -57,7 +64,7 @@
 <header>
   <div class="bar">
     <a class="brand" href="/"><img src="/logo-header.png" alt=""><span>Golden Harmonic</span></a>
-    <a class="back" href="/">Back to the website</a>
+    <a class="back" href="/">Back to home</a>
   </div>
 </header>
 <div class="layout">

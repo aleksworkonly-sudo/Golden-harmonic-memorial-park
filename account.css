@@ -9,4 +9,8 @@
 .account-check input{width:20px;height:20px;flex:0 0 20px;margin-top:3px;accent-color:#2f5d4c}
 .account-wrap :focus-visible{outline:3px solid #a17a2f;outline-offset:3px}
 [hidden]{display:none!important}
-@media(max-width:400px){.account-wrap{margin-top:28px}.pv-header{gap:16px;flex-wrap:wrap}}
+.account-wrap textarea{width:100%;min-height:96px;padding:12px;resize:vertical;border:1px solid #aaa99d;border-radius:8px;font:inherit;color:var(--pv-ink)}
+.account-wrap .pv-card:not(:has(> :not([hidden]))){display:none}
+.account-wrap button + .pv-field,.account-wrap button + label{margin-top:18px}
+.account-wrap .pv-secondary + .pv-secondary{margin-top:10px}
+@media(max-width:440px){.account-wrap{margin-top:28px}.account-wrap .pv-secondary{width:100%}}

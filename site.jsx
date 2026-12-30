@@ -724,8 +724,8 @@ function App() {
       <div style={{ position: 'relative', zIndex: 1 }}>
         <LightboxRoot>
           <Header />
-          <main>
-            <Hero onOpenPortal={() => { window.location.href='/my-payments'; }} />
+          <main id="main-content" tabIndex={-1}>
+            <Hero />
           <Tiers tiers={tiers} />
           <Mausoleum />
           <PaymentPlans tiers={tiers} />
@@ -762,45 +762,18 @@ function App() {
 
 /* ---------- Header ---------- */
 function Header() {
-  const [scrolled, setScrolled] = useState(0);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { cart, cartCount, setCartOpen } = useCart();
-  useBodyScrollLock(mobileOpen);
+  const { cartCount, setCartOpen } = useCart();
+  const menu = useRef(null);
+  const menuButton = useRef(null);
   useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e) => { if (e.key === 'Escape') setMobileOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mobileOpen]);
-  useEffect(() => {
-    const onScroll = () => {
-      // fades from fully opaque at the top down to ~80% opaque over the first 160px of scroll
-      const p = Math.min(1, window.scrollY / 160);
-      setScrolled(p);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    const observer = new ResizeObserver(() => {
+      if (!menuButton.current?.offsetWidth && menu.current?.open) menu.current.close();
+    });
+    observer.observe(menuButton.current);
+    return () => observer.disconnect();
   }, []);
-  const headerBgOpacity = 1 - scrolled * 0.2; // never drops below 80% opaque, so text stays readable
-  const compact = scrolled > 0.2; // once you're ~30px into scrolling, header collapses to one row
-
-  // Continuous values (not just on/off) so sizes ease smoothly with scroll instead of snapping
-  const navPadY = 7 - scrolled * 1;
-  const navPadX = 14 - scrolled * 4;
-  const navFontSize = 14 - scrolled * 1.5;
-  const navGap = 10 - scrolled * 4;
-  const rowGap = 20 - scrolled * 8;
-  const btnPadY = 10 - scrolled * 1;
-  const btnPadX = 28 - scrolled * 8;
 
   const navItems = [
-    { href: '/presale', newTab: true, label: 'Presale', icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
-    ) },
-    { href: '/my-payments', newTab: true, label: 'My payments', icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>
-    ) },
     { href: '#tiers', label: 'Plots & Pricing', icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
     ) },
@@ -810,143 +783,64 @@ function Header() {
     { href: '#plans', label: 'Payment Plans', icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
     ) },
+    { href: '/my-payments', newTab: true, style: 'payments', label: 'My payments', icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>
+    ) },
+    { href: '/presale', newTab: true, style: 'presale', label: 'Presale', icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+    ) },
   ];
+  const links = navItems.map(item => (
+    <a key={item.href} href={item.href} className={item.style}
+      {...(item.newTab ? { target: '_blank', rel: 'noopener' } : {})}>
+      <span aria-hidden="true">{item.icon}</span>{item.label}
+    </a>
+  ));
 
   return (
-    <header className="site" style={{
-      padding: '10px 0',
-      position: 'sticky', top: 0, zIndex: 50,
-      backgroundColor: `rgba(var(--bg-rgb, 246,241,232), ${headerBgOpacity})`,
-      backdropFilter: scrolled > 0.05 ? 'blur(8px)' : 'none',
-      transition: 'background-color .2s ease, backdrop-filter .2s ease',
-      boxShadow: scrolled > 0.1 ? '0 2px 12px rgba(0,0,0,.06)' : 'none'
-    }}>
-      <style>{`
-        .nav-link-icon { transition: background .15s ease, border-color .15s ease; }
-        .nav-link-icon:hover { background: var(--card); border-color: var(--accent) !important; }
-        @keyframes metalShimmer {
-          0%   { background-position: 0% 50%; }
-          50%  { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-        @keyframes metalSweep {
-          0%   { transform: translateX(-130%) skewX(-20deg); }
-          100% { transform: translateX(230%) skewX(-20deg); }
-        }
-        .liquid-metal-btn {
-          background: linear-gradient(100deg,
-            #8a6a2f 0%, #d9b563 18%, #f4e2a8 32%, #b08544 48%,
-            #3f6e58 62%, #4f8a6e 74%, #2f5d4c 88%, #8a6a2f 100%);
-          background-size: 260% 100%;
-          animation: metalShimmer 6s ease-in-out infinite;
-        }
-        .liquid-metal-btn:hover { animation-duration: 2.2s; }
-        .lm-sweep {
-          position: absolute; top: -40%; left: 0; width: 26%; height: 180%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-          opacity: 0; pointer-events: none;
-        }
-        .liquid-metal-btn:hover .lm-sweep { opacity: 1; animation: metalSweep 1.1s ease-in-out; }
-        .header-row { transition: gap .3s ease; }
-        .nav-wrap { transition: opacity .25s ease, transform .25s ease, flex-basis .3s ease, margin-top .3s ease; }
-      `}</style>
-      <div className="wrap">
-        <div className="header-row" style={{
-            display: 'flex', alignItems: 'center', flexWrap: 'nowrap',
-            justifyContent: 'space-between', gap: rowGap,
-            transition: 'gap .35s cubic-bezier(.25,.1,.25,1)'
-          }}>
-          <a href="#" className="brand" style={{ textDecoration: 'none', order: 0, flexShrink: 1, minWidth: 0 }}>
-            <img src="/logo-header.png" alt="Golden Harmonic Memorial Park logo"
-              style={{ width: 44, height: 44, flexShrink: 0, objectFit: 'contain' }} />
+    <>
+      <a className="skip-main" href="#main-content">Skip to main content</a>
+      <header className="site">
+        <div className="wrap header-row">
+          <a href="#" className="brand">
+            <img src="/logo-header.png" alt="" width="46" height="46" />
             <div className="brand-text">
               <div className="name">Golden Harmonic</div>
-              <div className="sub">Memorial Park · Palawan · 📍 Palawan, Philippines</div>
+              <div className="sub">Memorial Park</div>
             </div>
           </a>
-
-          {/* Everything right of the logo lives in one flex group so justify-content:
-              space-between on header-row only opens a single gap (logo <-> group),
-              instead of spreading nav / CTA / cart apart from each other. */}
-          <div className="nav-cta-group" style={{
-              display: 'flex', alignItems: 'center', flexWrap: compact ? 'nowrap' : 'wrap',
-              justifyContent: 'flex-end', gap: 16
-            }}>
-            <nav className="primary nav-wrap" style={{
-                display: 'flex', alignItems: 'center', gap: navGap, flexWrap: compact ? 'nowrap' : 'wrap',
-                order: compact ? 1 : 3,
-                flexBasis: compact ? 'auto' : '100%',
-                marginTop: compact ? 0 : 10,
-                overflow: compact ? 'hidden' : 'visible',
-                minWidth: 0,
-                opacity: 1,
-                transition: 'gap .35s cubic-bezier(.25,.1,.25,1), margin-top .35s cubic-bezier(.25,.1,.25,1)'
-              }}>
-              {navItems.map(item => (
-                <a key={item.href} href={item.href} className="nav-link-icon" {...(item.newTab ? { target: '_blank', rel: 'noopener' } : {})}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 7, whiteSpace: 'nowrap',
-                    padding: `${navPadY}px ${navPadX}px`, fontSize: navFontSize,
-                    borderRadius: 9, textDecoration: 'none', color: 'var(--ink-2)',
-                    background: 'rgba(0,0,0,.05)', border: '1px solid var(--line)',
-                    transition: 'padding .35s cubic-bezier(.25,.1,.25,1), font-size .35s cubic-bezier(.25,.1,.25,1), background .15s ease, border-color .15s ease' }}>
-                  <span style={{ display: 'inline-flex' }}>{item.icon}</span>
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-
-            <button
-              type="button"
-              className="nav-link-icon gh-cart-toggle"
-              onClick={() => setCartOpen(true)}
-              aria-label={`Open cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-              style={{
-                order: compact ? 2 : 1, flexShrink: 0, position: 'relative',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                width: 38, height: 38, borderRadius: 9, cursor: 'pointer',
-                background: 'rgba(0,0,0,.05)', border: '1px solid var(--line)', color: 'var(--ink-2)'
-              }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-              </svg>
-              {cartCount > 0 && (
-                <span style={{
-                  position: 'absolute', top: -6, right: -6, minWidth: 18, height: 18, padding: '0 4px',
-                  borderRadius: 9, background: 'var(--gold)', color: '#fffaf0',
-                  fontSize: 10.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontFamily: 'Inter, sans-serif', boxShadow: '0 1px 3px rgba(0,0,0,.3)'
-                }}>{cartCount}</span>
-              )}
-            </button>
-
-            <button
-              className={`mobile-menu-btn${mobileOpen ? ' open' : ''}`}
-              onClick={() => setMobileOpen(o => !o)}
-              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={mobileOpen}
-              style={{ order: 4 }}>
-              <span></span>
-            </button>
-          </div>
+          <nav className="primary" aria-label="Main navigation">{links}</nav>
+          <button type="button" className="gh-cart-toggle" onClick={() => setCartOpen(true)}
+            aria-label={`Open cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}>
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            {cartCount > 0 && <span>{cartCount}</span>}
+          </button>
+          <button ref={menuButton} type="button" className="mobile-menu-btn" aria-label="Open menu"
+            aria-haspopup="dialog" aria-controls="site-menu" onClick={() => menu.current.showModal()}>
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M3 5h18M3 12h18M3 19h18"/>
+            </svg>
+          </button>
         </div>
-
-        <div className={`mobile-nav-panel${mobileOpen ? ' open' : ''}`} onClick={() => setMobileOpen(false)}>
-          <div className="inner" onClick={(e) => e.stopPropagation()}>
-            {navItems.map(item => (
-              <a key={item.href} href={item.href} {...(item.newTab ? { target: '_blank', rel: 'noopener' } : {})} onClick={() => setMobileOpen(false)}>
-                <span style={{ display: 'inline-flex', marginRight: 10 }}>{item.icon}</span>
-                {item.label}
-              </a>
-            ))}
-            <a href="#brochure" className="btn btn-primary" onClick={() => setMobileOpen(false)}>
-              Free price list
-            </a>
+      </header>
+      <dialog className="mobile-nav-panel" id="site-menu" ref={menu} aria-label="Main menu"
+        onClick={e => { if (e.target === e.currentTarget) menu.current.close(); }}>
+        <div className="menu-inner">
+          <div className="menu-title">Menu
+            <button type="button" aria-label="Close menu" onClick={() => menu.current.close()}>×</button>
           </div>
+          <nav aria-label="Main navigation" onClick={e => { if (e.target.closest('a')) menu.current.close(); }}>
+            {links}
+            <a href="#brochure">Free price list</a>
+          </nav>
         </div>
-      </div>
-    </header>);
-}  
+      </dialog>
+    </>
+  );
+}
 
 /* ---------- Velaris: animated WebGL gradient background (adapted, no build step needed) ---------- */
 function Velaris({ bg = '#f6f1e8', colors = ['#e6d9b8', '#d9c48f', '#8fae9c', '#2f5d4c'], speed = 0.5, grain = 0.12, height = '100%', style }) {
@@ -1064,10 +958,7 @@ function Velaris({ bg = '#f6f1e8', colors = ['#e6d9b8', '#d9c48f', '#8fae9c', '#
       canvas.height = Math.max(1, container.clientHeight * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
-    const ro = new ResizeObserver(resize);
-    ro.observe(container);
-    resize();
-
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let raf;
     const render = (t) => {
       gl.uniform2f(locs.res, canvas.width, canvas.height);
@@ -1077,10 +968,21 @@ function Velaris({ bg = '#f6f1e8', colors = ['#e6d9b8', '#d9c48f', '#8fae9c', '#
       const flat = new Float32Array(colors.slice(0, 4).flatMap(hexToRgb));
       gl.uniform3fv(locs.colors, flat);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (!motion.matches) raf = requestAnimationFrame(render);
+    };
+    const restart = () => {
+      resize();
+      cancelAnimationFrame(raf);
       raf = requestAnimationFrame(render);
     };
-    raf = requestAnimationFrame(render);
-    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+    const ro = new ResizeObserver(restart);
+    ro.observe(container);
+    motion.addEventListener('change', restart);
+    return () => {
+      motion.removeEventListener('change', restart);
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, [bg, colors, speed, grain]);
 
   return (
@@ -1090,70 +992,29 @@ function Velaris({ bg = '#f6f1e8', colors = ['#e6d9b8', '#d9c48f', '#8fae9c', '#
   );
 }
 
-function Hero({ onOpenPortal }) {
+function Hero() {
   return (
-    <section className="hero" style={{ position: 'relative', overflow: 'hidden' }}>
-      <style>{`
-        .hero-account-badge:hover{ background: #9c7443; }
-        .hero-btn-ghost{
-          border: 2px solid var(--accent);
-          background: rgba(255,255,255,0.55);
-          backdrop-filter: blur(4px);
-          -webkit-backdrop-filter: blur(4px);
-          color: var(--accent);
-        }
-        .hero-btn-ghost:hover{
-          background: var(--accent);
-          color: var(--accent-ink);
-        }
-      `}</style>
-      <div className="wrap hero-grid" style={{ position: 'relative', zIndex: 1 }}>
-        <div className="fade-up in">
-          <span className="eyebrow mono">9°29′N 118°30′E · Palawan, Philippines</span>
-          <h1>A sanctuary of peace,<br />heritage, and <em>remembrance</em>.</h1>
+    <section className="hero">
+      <div className="wrap hero-grid">
+        <div className="hero-copy">
+          <span className="eyebrow mono">Taytay, Palawan · 4.9 ha</span>
+          <h1>A sanctuary of peace, heritage, and <em>remembrance</em>.</h1>
           <p className="lede">
             Your legacy, our sacred care. Garden lots, family estates and mausoleum plots in Taytay, Palawan — chosen with your family, with our staff beside you at every step.
           </p>
-
-          <div className="cta-row" style={{ marginBottom: 14 }}>
-            <a href="#brochure" className="btn liquid-metal-btn" style={{
-                position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                overflow: 'hidden', borderRadius: 10, padding: '14px 28px',
-                color: '#fffaf0', fontWeight: 700, fontSize: 15, textDecoration: 'none',
-                whiteSpace: 'nowrap', fontFamily: 'Inter, sans-serif',
-                boxShadow: '0 4px 14px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)',
-                textShadow: '0 1px 2px rgba(0,0,0,.35)'
-              }}>
-              <span className="lm-sweep"></span>
-              <span style={{ position: 'relative', zIndex: 1 }}>Get the full price list</span>
-            </a>
-            <a href="#tiers" className="btn btn-ghost hero-btn-ghost">View plots &amp; pricing →</a>
+          <div className="cta-row">
+            <a href="#tiers" className="btn btn-primary">View plots &amp; pricing <span aria-hidden="true">→</span></a>
+            <a href="#brochure" className="btn btn-ghost">Get the full price list</a>
           </div>
-
-          <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--line)', fontSize: 13, color: 'var(--ink-2)', maxWidth: 460, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span>Already reserved a plot with us?</span>
-            <button onClick={onOpenPortal} className="hero-account-badge"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'var(--gold)', border: 'none',
-                fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: '#fff', cursor: 'pointer',
-                padding: '7px 14px', borderRadius: 999, boxShadow: '0 4px 12px rgba(176,133,68,.35)' }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-              My Account
-            </button>
-          </div>
-
-          <div className="meta">
-            <div>
-              <div className="label">Total hectares</div>
-              <div className="value">4.9 ha</div>
-            </div>
+          <div className="hero-account">
+            Already reserved a plot?
+            <a href="/my-payments">My account</a>
           </div>
         </div>
-        <div className="fade-up in">
-          <VicinityMap />
-        </div>
+        <VicinityMap />
       </div>
-    </section>);
-
+    </section>
+  );
 }
 
 /* ---------- Top-section slideshow: vicinity map, site development plan and lot layout ---------- */
@@ -1173,6 +1034,7 @@ function VicinityMap() {
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
   const [hover, setHover] = useState(false);
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const touchX = React.useRef(null);
   const n = PARK_SLIDES.length;
   const go = (d) => setIdx((v) => (v + d + n) % n);
@@ -1187,13 +1049,11 @@ function VicinityMap() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  // Auto-advance every 6 seconds, always (only paused while a picture is open large).
-  // The timer restarts after a manual tap so it never jumps right after the visitor chooses.
   useEffect(() => {
-    if (open) return;
-    const t = setTimeout(() => setIdx((v) => (v + 1) % n), 6000);
-    return () => clearTimeout(t);
-  }, [open, idx, n]);
+    if (paused || open || hover) return;
+    const timer = setTimeout(() => setIdx(v => (v + 1) % n), 6000);
+    return () => clearTimeout(timer);
+  }, [paused, open, hover, idx, n]);
   const swipe = {
     onTouchStart: (e) => { touchX.current = e.touches[0].clientX; },
     onTouchEnd: (e) => {
@@ -1218,26 +1078,29 @@ function VicinityMap() {
     </div>);
   const cur = PARK_SLIDES[idx];
   return (
-    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: cur.fit === 'blur' ? 'min(100%, 820px)' : 'max(280px, min(100%, 540px, calc((100vh - 300px) / 1.28)))', transition: 'width .5s ease', justifySelf: 'center', marginInline: 'auto' }}>
-      <div style={{ position: 'relative', width: '100%' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} {...swipe}>
+    <figure className="park-gallery" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      onFocus={e => { if (!e.target.closest('.park-playback')) setPaused(true); }}>
+      <div style={{ position: 'relative', width: '100%' }} {...swipe}>
         <button type="button" onClick={() => setOpen(true)} aria-label={'Open this picture larger: ' + cur.title}
           style={{ display: 'block', padding: 0, border: 0, background: 'none', cursor: 'zoom-in', width: '100%', lineHeight: 0 }}>
-          <span style={{ position: 'relative', display: 'block', width: '100%', height: 0, paddingBottom: cur.fit === 'blur' ? '56.3%' : '128%', transition: 'padding-bottom .5s ease', borderRadius: 14, overflow: 'hidden',
-            border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.15)', background: '#fff' }}>
+          <span className="park-picture">
             {PARK_SLIDES.map((sl, k) => (
-              <React.Fragment key={sl.id}>
-                {sl.fit === 'blur' && (
-                  <img src={sl.src} alt="" aria-hidden="true" loading={k === 0 ? 'eager' : 'lazy'}
-                    style={{ position: 'absolute', inset: -24, width: 'calc(100% + 48px)', height: 'calc(100% + 48px)', objectFit: 'cover', filter: 'blur(18px) brightness(0.6) saturate(1.15)', opacity: idx === k ? 1 : 0, transition: fade }} />)}
-                <img src={sl.src} alt={sl.alt} aria-hidden={idx !== k} loading={k === 0 ? 'eager' : 'lazy'}
-                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: sl.fit === 'blur' ? 'contain' : sl.fit, opacity: idx === k ? 1 : 0, transform: idx === k ? 'scale(1)' : 'scale(1.06)', transition: fade, animation: idx === k ? 'ghSettle 9s ease-out both' : 'none' }} />
-              </React.Fragment>))}
+              <img key={sl.id} src={sl.src} alt={sl.alt} aria-hidden={idx !== k} loading={k === 0 ? 'eager' : 'lazy'}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', opacity: idx === k ? 1 : 0, transition: fade }} />))}
           </span>
         </button>
         {arrow('l', false)}{arrow('r', false)}
       </div>
-      {dots(false)}
-      <figcaption style={{ textAlign: 'center', maxWidth: 460, minHeight: 74, transition: 'min-height .6s ease' }} aria-live="polite">
+      <div className="park-controls">
+        {dots(false)}
+        <button type="button" className="park-playback" onClick={() => setPaused(v => !v)}
+          aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d={paused ? 'M4 2L14 8L4 14Z' : 'M3 2H7V14H3ZM9 2H13V14H9Z'} />
+          </svg>
+        </button>
+      </div>
+      <figcaption aria-live={paused ? 'polite' : 'off'}>
         <div key={cur.id} style={{ animation: 'ghFadeIn 1s ease' }}>
           <div style={{ fontFamily: 'var(--serif, Georgia, serif)', fontSize: 21, lineHeight: 1.25 }}>{cur.title}</div>
           <div style={{ marginTop: 6, fontSize: 15, opacity: 0.8 }}>{cur.sub}</div>
@@ -1703,7 +1566,7 @@ function PaymentPlans({ tiers }) {
             <div key={cat} style={{ marginBottom: 44 }}>
               <h3 className="cat-head fade-up">{cat}</h3>
 
-              <div className="plan-table-wrap fade-up">
+              <div className="plan-table-wrap fade-up" tabIndex={0} role="region" aria-label={cat + ' payment plans'}>
               <table className="plan-table">
                 <thead>
                   <tr>
@@ -2142,30 +2005,30 @@ function Brochure({ tiers = [] }) {
               <div className="form-sub">Free · No payment required · No salesperson unless you ask</div>
               <div className="field-row">
                 <div className="field">
-                  <label>First name</label>
-                  <input type="text" required placeholder="Maria"
+                  <label htmlFor="price-first">First name</label>
+                  <input id="price-first" type="text" autoComplete="given-name" required placeholder="Maria"
                     value={form.firstName} onChange={set('firstName')} />
                 </div>
                 <div className="field">
-                  <label>Last name</label>
-                  <input type="text" required placeholder="Santos"
+                  <label htmlFor="price-last">Last name</label>
+                  <input id="price-last" type="text" autoComplete="family-name" required placeholder="Santos"
                     value={form.lastName} onChange={set('lastName')} />
                 </div>
               </div>
               <div className="field">
-                <label>Email</label>
-                <input type="email" required placeholder="maria@example.com"
+                <label htmlFor="price-email">Email</label>
+                <input id="price-email" type="email" autoComplete="email" required placeholder="maria@example.com"
                   value={form.email} onChange={set('email')} />
               </div>
               <div className="field">
-                <label>Mobile number</label>
-                <input type="tel" required placeholder="+63 917 ..."
+                <label htmlFor="price-phone">Mobile number</label>
+                <input id="price-phone" type="tel" autoComplete="tel" required placeholder="+63 917 ..."
                   value={form.phone} onChange={set('phone')} />
               </div>
               <div className="field-row">
                 <div className="field">
-                  <label>Which plot interests you?</label>
-                  <select value={form.planId} onChange={set('planId')}>
+                  <label htmlFor="price-plot">Which plot interests you?</label>
+                  <select id="price-plot" value={form.planId} onChange={set('planId')}>
                     <option value="">Not sure yet — send general info</option>
                     {tiers.map(t => (
                       <option key={t.id} value={t.id}>{t.name} — {fmt(t.price)}</option>
@@ -2173,8 +2036,8 @@ function Brochure({ tiers = [] }) {
                   </select>
                 </div>
                 <div className="field">
-                  <label>I'm interested in</label>
-                  <select value={form.interest} onChange={set('interest')}>
+                  <label htmlFor="price-interest">I'm interested in</label>
+                  <select id="price-interest" value={form.interest} onChange={set('interest')}>
                     <option>Pre-need (planning ahead)</option>
                     <option>At-need (immediate)</option>
                     <option>Just exploring</option>
@@ -2827,7 +2690,8 @@ function CartDrawer({ open, onClose }) {
         .gh-cart-panel{ background:var(--card); width:min(420px,100%); max-width:100%; height:100%;
           overflow-y:auto; position:relative; box-shadow:-12px 0 40px rgba(0,0,0,.22); border-left:1px solid var(--line);
           padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); display:flex; flex-direction:column; }
-        .gh-cart-close{ position:absolute; top:16px; right:18px; background:none; border:none; font-size:18px; cursor:pointer; color:var(--ink-2); line-height:1; z-index:2; }
+        .gh-cart-close{ position:absolute; top:12px; right:12px; width:44px; height:44px; background:none; border:none; font-size:20px; cursor:pointer; color:var(--ink-2); line-height:1; z-index:2; }
+        .gh-cart-close:hover{ background:var(--bg-2); border-radius:50%; }
         .gh-cart-head{ padding:28px 28px 18px; border-bottom:1px solid var(--line); flex-shrink:0; }
         .gh-cart-head h2{ font-size:20px; font-weight:700; color:var(--ink); margin:0; }
         .gh-cart-items{ padding:8px 28px; flex:1; overflow-y:auto; }

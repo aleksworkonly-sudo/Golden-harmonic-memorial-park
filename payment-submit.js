@@ -131,7 +131,11 @@
       enabled === false ? h('p', { className:'pv-notice' },'Online proof submission is not available yet. Please contact the office.') :
         options && h(React.Fragment, null,
           !options.offers.length && h('p', { className:'pv-notice' },options.settled ? 'Your contract balance is fully paid. No further payment is needed.' : 'The office must confirm your payment amount and receiving instructions before you submit online.'),
-          options.accountRequired && h('div',{className:'pv-notice'},h('p',null,'Your payment is recorded. Activate your buyer account to make your next payment.'),h('a',{className:'pv-primary',href:'/account-activate.html?new=1'},'Activate account / resend setup link'),h('a',{className:'pv-secondary',href:'/my-payments?mode=account'},'Sign in')),
+          options.accountRequired && h('div',{className:'pv-notice'},
+            h('p',null,'Your payment is recorded. Activate your buyer account to make your next payment.'),
+            h('div',{className:'pv-actions'},
+              h('a',{className:'pv-primary',href:'/account-activate.html?new=1'},'Activate account / resend setup link'),
+              h('a',{className:'pv-secondary',href:'/my-payments?mode=account'},'Sign in'))),
           !form && !options.accountRequired && options.offers.filter(item=>item.allowPartial).map(item=>h('p',{key:item.id,className:'pv-notice'},`${item.label} is available for your remaining balance of ${peso(item.maxAmountCentavos)}. You may pay it in full or make a smaller partial payment. Open payment details below to see the verified receiving QR.`)),
           !form && !options.accountRequired && options.offers.length > 0 && !(qrFirst && rows.some(r=>['pending_verification','resubmit_requested','needs_reconciliation'].includes(r.status))) && h('button', { className:'pv-primary',disabled:busy,onClick:() => start(null) },options.offers.some(item=>item.allowPartial)?'Pay remaining balance / submit proof':'Add payment proof'),
           form && h('div', { className:'ps-form' },

@@ -25,6 +25,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="payment-legacy-guard.js"></script>
 
 
 <style>
@@ -98,18 +99,6 @@
     font-weight: 600; font-size: 12px; letter-spacing: .02em;
   }
 
-  /* Header */
-  header.site {
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
-    position: sticky; top: 0; z-index: 50;
-    backdrop-filter: blur(8px);
-    background: color-mix(in oklab, var(--bg) 92%, transparent);
-  }
-  header.site .row {
-    display: flex; justify-content: space-between; align-items: center;
-    height: 76px;
-  }
   .brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
   .brand:focus { outline: none; }
   .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
@@ -125,46 +114,6 @@
   @media (max-width: 480px) {
     .brand-text .sub { font-size: 9.5px; letter-spacing: .08em; }
   }
-  nav.primary { display: flex; gap: 28px; }
-  nav.primary a { text-decoration: none; color: var(--ink-2); font-size: 14px; font-weight: 500; }
-  nav.primary a:hover { color: var(--ink); }
-  @media (max-width: 860px) { nav.primary { display: none !important; } }
-
-  /* ---------- Mobile navigation (hamburger + slide-down panel) ---------- */
-  .mobile-menu-btn {
-    display: none;
-    width: 44px; height: 44px;
-    align-items: center; justify-content: center;
-    background: transparent; border: 1px solid var(--line); border-radius: 10px;
-    cursor: pointer; flex-shrink: 0;
-  }
-  @media (max-width: 860px) { .mobile-menu-btn { display: inline-flex; } }
-  .mobile-menu-btn span { display: block; width: 20px; height: 2px; background: var(--ink); position: relative; }
-  .mobile-menu-btn span::before, .mobile-menu-btn span::after {
-    content: ''; position: absolute; left: 0; width: 20px; height: 2px; background: var(--ink);
-    transition: transform .2s ease, opacity .2s ease;
-  }
-  .mobile-menu-btn span::before { top: -6px; }
-  .mobile-menu-btn span::after { top: 6px; }
-  .mobile-menu-btn.open span { background: transparent; }
-  .mobile-menu-btn.open span::before { transform: translateY(6px) rotate(45deg); }
-  .mobile-menu-btn.open span::after { transform: translateY(-6px) rotate(-45deg); }
-
-  .mobile-nav-panel {
-    display: none;
-    max-height: 0; overflow: hidden;
-    transition: max-height .3s ease;
-    border-top: 1px solid var(--line);
-  }
-  @media (max-width: 860px) { .mobile-nav-panel { display: block; } }
-  .mobile-nav-panel.open { max-height: 480px; }
-  .mobile-nav-panel .inner { padding: 18px 0; display: flex; flex-direction: column; gap: 4px; }
-  .mobile-nav-panel a {
-    text-decoration: none; color: var(--ink); font-size: 16px; font-weight: 500;
-    padding: 14px 4px; border-radius: 8px; min-height: 44px; display: flex; align-items: center;
-  }
-  .mobile-nav-panel a:active, .mobile-nav-panel a:hover { background: var(--bg-2); }
-  .mobile-nav-panel .btn { margin-top: 8px; width: 100%; justify-content: center; }
 
   /* Buttons */
   .btn {
@@ -181,14 +130,6 @@
   .btn-gold { background: var(--gold); color: #1f1607; }
   .btn-gold:hover { transform: translateY(-1px); }
 
-  /* Hero */
-  .hero {
-    padding: 70px 0 100px;
-    border-bottom: 1px solid var(--line);
-    position: relative;
-  }
-  .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 60px; align-items: center; }
-  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: 40px; } }
   .eyebrow {
     font-family: 'JetBrains Mono', monospace; font-size: 12px;
     color: var(--accent); letter-spacing: .15em; text-transform: uppercase;
@@ -197,21 +138,6 @@
   .eyebrow::before {
     content: ''; width: 24px; height: 1px; background: var(--accent);
   }
-  .hero h1 {
-    font-size: clamp(40px, 5vw, 64px);
-    line-height: 1.05;
-    margin: 22px 0 22px;
-  }
-  .hero h1 em { font-style: italic; color: var(--accent); font-weight: 400; }
-  .hero .lede { font-size: 18px; color: var(--ink-2); max-width: 520px; }
-  .hero .cta-row { display: flex; gap: 14px; margin-top: 32px; flex-wrap: wrap; }
-  .hero .meta {
-    margin-top: 36px;
-    display: flex; gap: 28px; flex-wrap: wrap;
-    padding-top: 28px; border-top: 1px solid var(--line);
-  }
-  .hero .meta div .label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-  .hero .meta div .value { font-family: 'Newsreader', serif; font-size: 22px; }
 
   /* Placeholder (striped SVG) */
   .ph {
@@ -236,7 +162,10 @@
     color: var(--ink-2);
     text-align: center;
   }
-  .ph.aspect-hero { aspect-ratio: 4/5; }
+  .ph.aspect-hero { aspect-ratio: 6/5; }
+  .ph-image { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 50%; }
+  .ph.aspect-portrait { aspect-ratio: 5/6; }
+  .tier .ph.aspect-portrait { height: auto; width: 100%; aspect-ratio: 5/6; }
   .ph.aspect-wide { aspect-ratio: 16/10; }
 
   /* Illustrated scenes (stand-in artwork, replaces the striped placeholder) */
@@ -720,6 +649,7 @@
   .calc-output .box .val { font-family: 'Newsreader', serif; font-size: 26px; transition: color .15s ease; }
   .calc-output .box.wide .val { color: var(--terracotta); }
 </style>
+<link rel="stylesheet" href="/site-layout.css">
 </head>
 <body>
 
@@ -733,6 +663,10 @@ window.TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
 }/*EDITMODE-END*/;
 </script>
 <script type="text/babel" src="tweaks_panel.jsx"></script>
+<script type="text/babel" src="presale.jsx"></script>
+<link rel="stylesheet" href="/presale-payment.css">
+<script src="/payment-submit.js"></script>
+<script src="/presale-payment.js"></script>
 <script type="text/babel" src="site.jsx"></script>
 <script>
   if ('serviceWorker' in navigator) {

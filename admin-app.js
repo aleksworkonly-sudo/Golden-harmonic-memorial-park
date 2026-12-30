@@ -5788,6 +5788,22 @@ function Dashboard({
 }) {
   const [tab, setTab] = useState('pipeline');
   const [menuOpen, setMenuOpen] = useState(false);
+  const openMenuButton = useRef(null);
+  const closeMenuButton = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    closeMenuButton.current?.focus();
+    const desktop = window.matchMedia('(min-width: 861px)');
+    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    const escape = event => { if (event.key === 'Escape') setMenuOpen(false); };
+    desktop.addEventListener('change', closeOnDesktop);
+    window.addEventListener('keydown', escape);
+    return () => {
+      desktop.removeEventListener('change', closeOnDesktop);
+      window.removeEventListener('keydown', escape);
+      openMenuButton.current?.focus({preventScroll:true});
+    };
+  }, [menuOpen]);
   // Close the mobile drawer whenever a tab is picked, so navigating always
   // lands back on the content instead of leaving the sidebar hanging open.
   const selectTab = id => {
@@ -5852,6 +5868,7 @@ function Dashboard({
   }), /*#__PURE__*/React.createElement("div", {
     className: "layout"
   }, /*#__PURE__*/React.createElement("aside", {
+    id: "admin-menu",
     className: `sidebar ${menuOpen ? 'open' : ''}`
   }, /*#__PURE__*/React.createElement("div", {
     className: "sidebar-logo"
@@ -5868,7 +5885,10 @@ function Dashboard({
     className: "sidebar-name"
   }, "Golden Harmonic"), /*#__PURE__*/React.createElement("div", {
     className: "sidebar-sub"
-  }, "Admin Panel"))), /*#__PURE__*/React.createElement("div", {
+  }, "Admin Panel")), React.createElement("button", {
+    type: "button", className: "sidebar-close", ref: closeMenuButton,
+    "aria-label": "Close menu", onClick: () => setMenuOpen(false)
+  }, "×")), /*#__PURE__*/React.createElement("div", {
     className: "sidebar-divider"
   }), /*#__PURE__*/React.createElement("div", {
     className: "sidebar-section"
@@ -5902,7 +5922,8 @@ function Dashboard({
       fontSize: 16
     }
   }, "🚪"), " Sign out"))), /*#__PURE__*/React.createElement("div", {
-    className: "main"
+    className: "main",
+    inert: menuOpen ? "" : undefined
   }, /*#__PURE__*/React.createElement("div", {
     className: "topbar"
   }, /*#__PURE__*/React.createElement("div", {
@@ -5914,6 +5935,9 @@ function Dashboard({
     }
   }, /*#__PURE__*/React.createElement("button", {
     className: "menu-btn",
+    ref: openMenuButton,
+    "aria-controls": "admin-menu",
+    "aria-expanded": menuOpen,
     onClick: () => setMenuOpen(true),
     "aria-label": "Open menu"
   }, "☰"), /*#__PURE__*/React.createElement("div", {

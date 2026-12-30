@@ -99,18 +99,6 @@
     .utility .links { gap: 14px; }
   }
 
-  /* Header */
-  header.site {
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
-    position: sticky; top: 0; z-index: 50;
-    backdrop-filter: blur(8px);
-    background: color-mix(in oklab, var(--bg) 92%, transparent);
-  }
-  header.site .row {
-    display: flex; justify-content: space-between; align-items: center;
-    height: 76px;
-  }
   .brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
   .brand:focus { outline: none; }
   .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
@@ -126,85 +114,6 @@
   @media (max-width: 480px) {
     .brand-text .sub { font-size: 9.5px; letter-spacing: .08em; }
   }
-  nav.primary { display: flex; gap: 28px; }
-  nav.primary a { text-decoration: none; color: var(--ink-2); font-size: 14px; font-weight: 500; }
-  nav.primary a:hover { color: var(--ink); }
-  /* Below 860px, the full nav row hides and a hamburger button opens a
-     slide-in drawer from the right instead. */
-  @media (max-width: 860px) {
-    nav.primary { display: none !important; }
-  }
-
-  /* ---------- Mobile navigation: hamburger button + slide-in drawer ---------- */
-  .mobile-menu-btn {
-    display: none;
-    position: relative;
-    width: 44px; height: 44px;
-    padding: 0; margin: 0;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--bg);
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  @media (max-width: 860px) {
-    .mobile-menu-btn { display: inline-flex !important; align-items: center; justify-content: center; }
-  }
-  .mobile-menu-btn span {
-    position: absolute; left: 50%; top: 50%;
-    width: 20px; height: 2px;
-    background: var(--ink);
-    border-radius: 2px;
-    transform: translate(-50%, -50%);
-    transition: background .2s ease;
-  }
-  .mobile-menu-btn span::before,
-  .mobile-menu-btn span::after {
-    content: '';
-    position: absolute; left: 0;
-    width: 20px; height: 2px;
-    background: var(--ink);
-    border-radius: 2px;
-    transition: transform .3s cubic-bezier(.25,.1,.25,1), top .3s cubic-bezier(.25,.1,.25,1);
-  }
-  .mobile-menu-btn span::before { top: -7px; }
-  .mobile-menu-btn span::after { top: 7px; }
-  .mobile-menu-btn.open span { background: transparent; }
-  .mobile-menu-btn.open span::before { top: 0; transform: rotate(45deg); }
-  .mobile-menu-btn.open span::after { top: 0; transform: rotate(-45deg); }
-
-  /* Full-screen backdrop; .inner is the drawer that actually slides in from
-     the right. Backdrop fades, drawer slides — two separate motions so the
-     close feels like a clean drag-away rather than a hard cut. */
-  .mobile-nav-panel {
-    position: fixed; inset: 0; z-index: 200;
-    background: rgba(20, 24, 20, .38);
-    opacity: 0; visibility: hidden;
-    transition: opacity .3s ease, visibility 0s linear .3s;
-  }
-  .mobile-nav-panel.open {
-    opacity: 1; visibility: visible;
-    transition: opacity .3s ease, visibility 0s linear 0s;
-  }
-  .mobile-nav-panel .inner {
-    position: absolute; top: 0; right: 0; bottom: 0;
-    width: min(300px, 82vw);
-    background: var(--bg);
-    box-shadow: -12px 0 34px rgba(0,0,0,.2);
-    transform: translateX(100%);
-    transition: transform .34s cubic-bezier(.22,.68,0,1);
-    padding: 96px 22px 28px;
-    display: flex; flex-direction: column; gap: 4px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .mobile-nav-panel.open .inner { transform: translateX(0); }
-  .mobile-nav-panel a {
-    text-decoration: none; color: var(--ink); font-size: 16px; font-weight: 500;
-    padding: 14px 4px; border-radius: 8px; min-height: 44px; display: flex; align-items: center;
-  }
-  .mobile-nav-panel a:active, .mobile-nav-panel a:hover { background: var(--bg-2); }
-  .mobile-nav-panel .btn { margin-top: 8px; width: 100%; justify-content: center; }
 
 
   /* Buttons */
@@ -222,14 +131,6 @@
   .btn-gold { background: var(--gold); color: #1f1607; }
   .btn-gold:hover { transform: translateY(-1px); }
 
-  /* Hero */
-  .hero {
-    padding: 70px 0 100px;
-    border-bottom: 1px solid var(--line);
-    position: relative;
-  }
-  .hero-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 40px; align-items: center; }
-  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: 40px; } }
   .eyebrow {
     font-family: 'JetBrains Mono', monospace; font-size: 12px;
     color: var(--accent); letter-spacing: .15em; text-transform: uppercase;
@@ -238,21 +139,6 @@
   .eyebrow::before {
     content: ''; width: 24px; height: 1px; background: var(--accent);
   }
-  .hero h1 {
-    font-size: clamp(40px, 5vw, 64px);
-    line-height: 1.05;
-    margin: 22px 0 22px;
-  }
-  .hero h1 em { font-style: italic; color: var(--accent); font-weight: 400; }
-  .hero .lede { font-size: 18px; color: var(--ink-2); max-width: 520px; }
-  .hero .cta-row { display: flex; gap: 14px; margin-top: 32px; flex-wrap: wrap; }
-  .hero .meta {
-    margin-top: 36px;
-    display: flex; gap: 28px; flex-wrap: wrap;
-    padding-top: 28px; border-top: 1px solid var(--line);
-  }
-  .hero .meta div .label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-  .hero .meta div .value { font-family: 'Newsreader', serif; font-size: 22px; }
 
   /* Placeholder (striped SVG) */
   .ph {
@@ -790,6 +676,7 @@
   .gh-btn-logo{perspective:200px;animation:ghTurn 1.6s ease-in-out infinite}
   @media (prefers-reduced-motion:reduce){.gh-ring img,.gh-btn-logo{animation:none}}
 </style>
+<link rel="stylesheet" href="/site-layout.css">
 </head>
 <body>
 

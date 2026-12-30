@@ -172,7 +172,6 @@
   const S = {
     overlay: { position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(20,28,24,.55)', overflowY: 'auto', WebkitOverflowScrolling: 'touch' },
     sheet: { maxWidth: 1280, margin: '0 auto', minHeight: '100%', background: 'var(--bg, #f6f1e8)', padding: '0 0 40px' },
-    bar: { position: 'sticky', top: 0, zIndex: 2, background: '#2f5d4c', color: '#fffaf0', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12 },
     wrap: { padding: '22px 20px' },
     h2: { fontSize: 26, margin: '0 0 6px', lineHeight: 1.2 },
     lead: { fontSize: 17, color: 'var(--ink-2, #4a564f)', margin: '0 0 20px', lineHeight: 1.5 },
@@ -186,12 +185,11 @@
   function Steps({ step }) {
     const names = ['Choose your plot', 'Your details'];
     return (
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
+      <div className="ps-steps">
         {names.map((n, i) => {
           const k = i + 1, cur = k === (step === 3 ? 2 : 1), done = k < (step === 3 ? 2 : 1);
           return (
-            <div key={n} style={{
-              display: 'flex', alignItems: 'center', gap: 10, minHeight: 48, padding: '0 18px 0 8px', borderRadius: 24, fontSize: 19, fontWeight: 700,
+            <div key={n} aria-current={cur ? 'step' : undefined} style={{
               background: cur ? '#0f2a21' : done ? '#e2efdf' : '#fff', color: cur ? '#f6e7b4' : done ? '#174d2f' : '#44534c',
               border: '2px solid ' + (cur ? '#0f2a21' : done ? '#2f7d4f' : '#c9c2ae')
             }}>
@@ -454,33 +452,34 @@
     const disc = selId ? discOf(selId, 'cash') : 0;
     return (
       <div style={{ ...(wrapStyle || S.wrap), display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
+        <div className="ps-intro">
           <div>
-            <h1 style={{ margin: 0, fontSize: 44, lineHeight: 1.1, fontWeight: 800, color: '#0f2a21' }}>Choose your plot</h1>
-            <div style={{ fontSize: 20, lineHeight: 1.5, color: '#2f3f38', maxWidth: 680, marginTop: 8 }}>This is the real plan of the park. Every square is one plot. We will guide you step by step.</div>
-            <div style={{ marginTop: 10 }}>
-              <div style={{ fontSize: 16, color: '#2f3f38', fontWeight: 600 }}>Where is each plot type in the park?</div>
-              {[['REG', 'Regular'], ['GAR', 'Garden'], ['VAL', 'Valor'], ['FV', 'Family Vault']].map(([k, n]) => (
-                <button key={k} type="button" onClick={() => { setFilter({ REG: 'regular', GAR: 'garden-regular', VAL: 'valor', FV: 'family-vault' }[k]); setFocus({ fam: k, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
-              ))}
-              {[['Serenity', 'SER'], ['Elysian', 'ELY'], ['Solace', 'SOL']].map(([n, c]) => (
-                <button key={n} type="button" onClick={() => { setFilter('mausoleum:' + c); setFocus({ fam: 'MAU-' + c, k: Date.now() }); }} style={{ minHeight: 52, padding: '0 18px', borderRadius: 12, border: '2px solid #2f5d4c', background: '#fff', color: '#0f2a21', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>📍 {n}</button>
+            <h1>Choose your plot</h1>
+            <p>Each square on the park map represents one plot. Select a plot type to find it on the map.</p>
+            <div className="ps-locations" role="group" aria-label="Find a plot type">
+              {[
+                ['Regular', 'regular', 'REG'], ['Garden', 'garden-regular', 'GAR'],
+                ['Valor', 'valor', 'VAL'], ['Family Vault', 'family-vault', 'FV'],
+                ['Serenity', 'mausoleum:SER', 'MAU-SER'], ['Elysian', 'mausoleum:ELY', 'MAU-ELY'],
+                ['Solace', 'mausoleum:SOL', 'MAU-SOL']
+              ].map(([name, id, fam]) => (
+                <button key={id} type="button" aria-pressed={filter === id}
+                  onClick={() => { setFilter(id); setFocus({ fam, k: Date.now() }); }}>{name}</button>
               ))}
             </div>
           </div>
-          {phone ? (
-            <a href={'tel:' + phone.replace(/[^0-9+]/g, '')} style={{ display: 'flex', flexDirection: 'column', minHeight: 64, padding: '10px 22px', border: '2px solid #0f2a21', borderRadius: 12, background: '#fff', textDecoration: 'none', color: '#0f2a21' }}>
-              <span style={{ fontSize: 17, fontWeight: 600 }}>Need help? Call us</span>
-              <span style={{ fontSize: 24, fontWeight: 800 }}>{phone}</span>
-              {PAY_INFO.email ? <span style={{ fontSize: 16, fontWeight: 600, marginTop: 2 }}>{PAY_INFO.email}</span> : null}
-            </a>) : null}
-          <a href="https://www.google.com/maps?q=10.824991,119.513859" target="_blank" rel="noopener" style={{ display: 'block', fontSize: 17, fontWeight: 700, color: '#1f4a39', marginTop: 8 }}>Visit our office: Valdez Building, Purok 4, Brgy. Poblacion, Taytay, Palawan. Get directions</a>
+          <details className="ps-contact" open={window.matchMedia('(min-width: 840px)').matches}>
+            <summary>Need help choosing a plot?</summary>
+            {phone && <a href={'tel:' + phone.replace(/[^0-9+]/g, '')}>{phone}</a>}
+            {PAY_INFO.email && <a href={'mailto:' + PAY_INFO.email}>{PAY_INFO.email}</a>}
+            <a href="https://www.google.com/maps?q=10.824991,119.513859" target="_blank" rel="noopener">Get directions to our office</a>
+            <span>Valdez Building, Purok 4, Brgy. Poblacion, Taytay, Palawan</span>
+          </details>
         </div>
 
         <Steps step={1} />
-
-        <div style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.35, background: '#fff3c9', border: '2px solid #d9a62e', borderRadius: 12, padding: '16px 20px', color: '#3b2a05' }}>
-          Step 1 of 2: Touch your plot on the map. Use the big <b>+</b> button to come closer. Red crossed plots are already taken.
+        <div className="ps-map-guide">
+          Touch a plot on the map. Use <b>+</b> to zoom in. Red crossed plots are already taken.
         </div>
         {notice ? <div role="alert" style={{ ...S.note, fontSize: 18 }}>{notice}</div> : null}
 
@@ -529,20 +528,20 @@
         </div>
 
         {/* the chosen plot, always visible at the bottom of the screen */}
-        <div style={{ position: 'sticky', bottom: 0, zIndex: 3, margin: '0 -4px', padding: '14px 16px', background: '#fffdf6', border: '3px solid #0f2a21', borderRadius: 14, boxShadow: '0 -4px 14px rgba(0,0,0,.18)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+        <div className="ps-selection">
           {sel ? (
             <>
-              <img src={TYPES[selId].photo} alt="" style={{ width: 84, height: 62, objectFit: 'cover', objectPosition: 'center 68%', borderRadius: 8 }} />
-              <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <div style={{ fontSize: 24, fontWeight: 800, color: '#0f2a21' }}>{lotLabel(sel)} · {TYPES[selId].name}</div>
-                <div style={{ fontSize: 18, color: '#2f3f38' }}>
+              <img src={TYPES[selId].photo} alt="" />
+              <div className="ps-selection-info">
+                <div className="ps-selection-title">{lotLabel(sel)} · {TYPES[selId].name}</div>
+                <div className="ps-selection-price">
                   <b style={{ color: disc > 0 ? RED : '#0f2a21' }}>{peso(priceOf(selId) - disc)}</b> spot cash{disc > 0 ? <span> <Was n={priceOf(selId)} size={15} /> <OffTag was={priceOf(selId)} now={priceOf(selId) - disc} size={13} /></span> : null} · monthly plans available
                 </div>
                 <div style={{ fontSize: 16, color: '#44534c', marginTop: 2 }}>{descOf(selId)}</div>
               </div>
-              <button type="button" onClick={onContinue} style={{ minHeight: 60, padding: '0 28px', borderRadius: 12, border: 'none', background: '#2f5d4c', color: '#fff', fontSize: 21, fontWeight: 800, cursor: 'pointer' }}>This is my plot. Next →</button>
+              <button type="button" onClick={onContinue}>This is my plot. Next →</button>
             </>) : (
-            <div style={{ fontSize: 21, fontWeight: 700, color: '#3b2a05' }}>No plot chosen yet. Touch a plot on the map.</div>)}
+            <div>No plot chosen yet. Touch a plot on the map.</div>)}
         </div>
       </div>);
   }
@@ -953,10 +952,10 @@
     return (
       <div style={fullPage ? { ...S.overlay, background: 'var(--bg, #f6f1e8)' } : S.overlay} role="dialog" aria-modal="true" aria-label="Presale plot reservation">
         <div style={fullPage ? { ...S.sheet, maxWidth: 'none', padding: '0 0 40px' } : S.sheet}>
-          <div ref={topRef} style={S.bar}>
-            {done ? null : <button type="button" onClick={back} style={{ background: 'transparent', border: '1.5px solid #fffaf0', color: '#fffaf0', borderRadius: 8, fontSize: 16, padding: '8px 14px', cursor: 'pointer' }}>← Back</button>}
-            <div style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>Presale · Choose your plot</div>
-            <button type="button" onClick={closeAll} aria-label="Close" style={{ background: 'transparent', border: 'none', color: '#fffaf0', fontSize: 28, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <div ref={topRef} className="ps-topbar">
+            {done ? null : <button type="button" onClick={back}>← Back</button>}
+            <div>Presale<span> · Choose your plot</span></div>
+            <button type="button" onClick={closeAll} aria-label="Close">×</button>
           </div>
           {body}
         </div>
